@@ -1,0 +1,1407 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>小满陪你下棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#141a33; --bg2:#1d2547; --panel:rgba(255,255,255,.07); --panel2:rgba(255,255,255,.12);
+    --line:rgba(255,255,255,.14); --text:#f2f0e6; --dim:#aab3d6; --gold:#f5c451; --gold2:#e09a2b;
+    --teal:#3fd9c0; --red:#ff7a7a; --purple:#c792ff; --cell:rgba(255,255,255,.05); --cellEnemy:rgba(255,122,122,.07);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#cfdcf7; --bg2:#e8eefc; --panel:rgba(255,255,255,.72); --panel2:rgba(255,255,255,.92);
+      --line:rgba(40,55,110,.16); --text:#232a4a; --dim:#5b6690; --gold:#c98a12; --gold2:#a96f06;
+      --teal:#0d9488; --red:#dc4a4a; --purple:#8b4fd8; --cell:rgba(255,255,255,.55); --cellEnemy:rgba(220,74,74,.10);
+      --shadow:0 10px 30px rgba(60,80,160,.18);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--text); min-height:100dvh;
+    background:
+      radial-gradient(600px 300px at 85% -5%, rgba(245,196,81,.20), transparent 60%),
+      radial-gradient(700px 420px at 0% 110%, rgba(63,217,192,.14), transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+    background-attachment:fixed;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:36px}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #app{max-width:620px;margin:0 auto;padding:8px 12px calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .serif{font-family:"Noto Serif SC",serif}
+  .hand{font-family:"Ma Shan Zheng","Noto Serif SC",serif}
+
+  /* ---------- header stats ---------- */
+  #stats{display:flex;align-items:stretch;gap:8px}
+  .fighter{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 10px;min-width:0}
+  .fighter .who{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14px}
+  .fighter .who .hpnum{font-size:15px}
+  .hpbar{height:8px;border-radius:99px;background:rgba(127,140,190,.28);overflow:hidden;margin-top:5px}
+  .hpbar i{display:block;height:100%;border-radius:99px;transition:width .6s ease}
+  #hpMe i{background:linear-gradient(90deg,var(--teal),#7be8a8)}
+  #hpFoe i{background:linear-gradient(90deg,#ff9a7a,var(--red))}
+  .fighter .sub{font-size:11px;color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #midStat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 2px;min-width:64px}
+  #roundLab{font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.06em}
+  #goldLab{font-size:19px;font-weight:900;color:var(--gold);line-height:1.1}
+  #goldLab small{font-size:12px;font-weight:700}
+  #lvlLab{font-size:11px;color:var(--dim)}
+
+  /* ---------- speech ---------- */
+  #speechRow{display:flex;gap:9px;align-items:center;margin:8px 2px 6px}
+  #avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;
+    font-size:22px;color:#2a2008;background:radial-gradient(circle at 32% 28%,#ffe9ad,var(--gold) 62%,var(--gold2));
+    box-shadow:0 4px 14px rgba(245,196,81,.4);border:2px solid rgba(255,255,255,.55)}
+  #bubble{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:4px 16px 16px 16px;
+    padding:7px 12px;font-size:15px;line-height:1.35;min-height:42px;display:flex;align-items:center;box-shadow:var(--shadow)}
+  .miniBtns{display:flex;flex-direction:column;gap:3px}
+  .miniBtns button{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:1px 9px;min-height:23px;background:var(--panel)}
+
+  /* ---------- arena ---------- */
+  #arenaWrap{position:relative;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);
+    background:
+      radial-gradient(420px 180px at 50% 0%,rgba(255,122,122,.10),transparent 65%),
+      radial-gradient(420px 180px at 50% 100%,rgba(63,217,192,.12),transparent 65%),
+      var(--panel);
+    padding:8px 10px 7px;overflow:hidden}
+  .sideLab{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);padding:0 2px 4px}
+  .sideLab b{color:var(--text);font-size:13px}
+  .sideLab .pow{font-variant-numeric:tabular-nums}
+  #arena{position:relative;height:224px}
+  .gridRows{position:absolute;inset:0;display:grid;grid-template-rows:1fr 1fr 22px 1fr 1fr;gap:5px}
+  .rowCells{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .cell{border-radius:13px;background:var(--cell);border:1px dashed var(--line);position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;min-height:0;width:100%}
+  .cell.enemy{background:var(--cellEnemy)}
+  .cell.mine{border-style:solid}
+  .cell.mine:active{transform:scale(.97)}
+  .cell.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+  .cell.full{opacity:.55}
+  .cell .pos{position:absolute;top:3px;left:6px;font-size:9px;color:var(--dim);letter-spacing:.1em}
+  .unitFace{font-size:23px;line-height:1.05;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+  .unitName{font-size:11px;font-weight:700;line-height:1.15}
+  .unitMeta{font-size:9.5px;color:var(--dim);line-height:1.15}
+  .stars{color:var(--gold);font-size:9px;letter-spacing:1px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+  .costDot{position:absolute;top:4px;right:5px;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:900;
+    display:grid;place-items:center;color:#241a04;background:var(--gold)}
+  #vsLine{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:11px;font-weight:900;letter-spacing:.35em}
+  #vsLine::before,#vsLine::after{content:"";flex:1;height:1px;background:var(--line)}
+  /* battle layer */
+  #battleLayer{position:absolute;inset:0;display:none}
+  #arenaWrap.battling #battleLayer{display:block}
+  #arenaWrap.battling .gridRows{opacity:.35}
+  .token{position:absolute;width:50px;margin-left:-25px;margin-top:-27px;text-align:center;transition:opacity .35s;will-change:left,top}
+  .token .disc{width:42px;height:42px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:25px;
+    background:var(--panel2);border:2.5px solid var(--teal);box-shadow:0 5px 12px rgba(0,0,0,.35)}
+  .token.foe .disc{border-color:var(--red)}
+  .token .tstars{color:var(--gold);font-size:9px;line-height:1;margin-top:-7px;position:relative;text-shadow:0 1px 2px #000}
+  .token .bars{width:42px;margin:2px auto 0}
+  .token .bar{height:5px;border-radius:99px;background:rgba(20,24,48,.55);overflow:hidden;margin-top:2px;border:1px solid rgba(255,255,255,.25)}
+  .token .bar i{display:block;height:100%}
+  .token .hp i{background:#57e389}.token.foe .hp i{background:#ff8a7a}
+  .token .mp i{background:#57b6ff}
+  .token .sh i{background:#e8f4ff}
+  .token.dead{opacity:0;transform:scale(.6)}
+  .token.cast .disc{box-shadow:0 0 0 4px rgba(199,146,255,.55),0 5px 12px rgba(0,0,0,.35)}
+  .floater{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:14px;pointer-events:none;
+    text-shadow:0 1px 3px rgba(0,0,0,.75);animation:floatUp .85s ease-out forwards;white-space:nowrap;z-index:5}
+  .floater.crit{font-size:19px;color:#ffb347}.floater.dmg{color:#fff}.floater.heal{color:#6dffa8}
+  .floater.skill{color:var(--purple);font-size:13px}.floater.hurt{color:#ff9a8a}
+  @keyframes floatUp{0%{opacity:0;margin-top:6px}18%{opacity:1}100%{opacity:0;margin-top:-30px}}
+  .proj{position:absolute;width:9px;height:9px;border-radius:50%;margin:-4px;pointer-events:none;z-index:4;
+    background:radial-gradient(circle,#fff,var(--gold));box-shadow:0 0 8px var(--gold)}
+  #battleLog{position:absolute;left:8px;bottom:6px;max-width:78%;font-size:11px;line-height:1.45;color:var(--dim);
+    background:rgba(10,13,30,.45);border-radius:9px;padding:4px 8px;display:none;pointer-events:none}
+  @media (prefers-color-scheme: light){#battleLog{background:rgba(255,255,255,.75)}}
+  #arenaWrap.battling #battleLog{display:block}
+  #speedBtn{position:absolute;right:8px;bottom:6px;display:none;font-size:12px;font-weight:800;
+    border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:4px 12px;min-height:32px}
+  #arenaWrap.battling #speedBtn{display:block}
+
+  /* ---------- synergy chips ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 2px 0;min-height:24px;align-items:center}
+  .chips .cap{font-size:11px;color:var(--dim);font-weight:700;margin-right:1px}
+  .chip{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:2px 8px;background:var(--panel);min-height:24px}
+  .chip.on{border-color:var(--gold);color:var(--gold);background:rgba(245,196,81,.12)}
+  .chip.near{border-style:dashed}
+
+  /* ---------- bench ---------- */
+  .secHead{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 5px}
+  .secHead h2{font-size:13px;margin:0;color:var(--dim);letter-spacing:.08em}
+  .secHead button{font-size:12px;font-weight:700;color:var(--teal);border:1px solid var(--line);border-radius:99px;padding:3px 11px;background:var(--panel);min-height:30px}
+  #bench{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  .slot{height:50px;border-radius:13px;background:var(--cell);border:1px dashed var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;position:relative}
+  .slot.filled{border-style:solid;background:var(--panel)}
+  .slot.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+  .slot .unitFace{font-size:20px}
+  #detail{min-height:36px;margin:6px 2px 0;font-size:12.5px;color:var(--dim);display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 11px;line-height:1.4}
+  #detail b{color:var(--text)}
+  #detail .spacer{flex:1}
+  #sellBtn{font-size:12px;font-weight:800;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:4px 12px;min-height:32px;white-space:nowrap}
+
+  /* ---------- shop ---------- */
+  #shop{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .card{border-radius:14px;padding:6px 3px 5px;text-align:center;position:relative;border:1.5px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:var(--shadow);min-height:90px;
+    display:flex;flex-direction:column;align-items:center;gap:1px}
+  .card:active{transform:scale(.96)}
+  .card.c1{border-top:4px solid #9aa7c7}.card.c2{border-top:4px solid #57e389}.card.c3{border-top:4px solid #57b6ff}
+  .card.c4{border-top:4px solid var(--purple)}.card.c5{border-top:4px solid var(--gold)}
+  .card .unitFace{font-size:24px}
+  .card .unitName{font-size:12px}
+  .card .traits{font-size:9px;color:var(--dim);line-height:1.25}
+  .card .price{margin-top:auto;font-weight:900;color:var(--gold);font-size:13px}
+  .card.cant{opacity:.48}
+  .card.sold{opacity:.35;border-style:dashed;justify-content:center;color:var(--dim);font-size:12px;font-weight:700}
+  .card .own{position:absolute;top:3px;left:3px;font-size:8.5px;background:var(--panel2);font-weight:800;color:var(--teal);
+    border:1px solid var(--teal);border-radius:99px;padding:0 5px;line-height:1.5}
+  .card.pair{box-shadow:0 0 0 2px var(--teal),var(--shadow)}
+
+  /* ---------- bottom controls ---------- */
+  #controls{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(620px,100%);
+    display:flex;gap:7px;padding:9px 12px calc(9px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(180deg,transparent,var(--bg) 32%);z-index:20}
+  .ctl{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:7px 2px;
+    font-weight:800;font-size:13.5px;box-shadow:var(--shadow);min-height:50px}
+  .ctl small{display:block;font-size:10.5px;color:var(--gold);font-weight:800}
+  .ctl.locked{border-color:var(--gold);color:var(--gold)}
+  #fightBtn{flex:1.5;background:linear-gradient(180deg,#ffd97a,var(--gold2));color:#2a1c02;border:none;font-size:17px}
+  #fightBtn small{color:#6b4a05}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(8,10,24,.62);backdrop-filter:blur(3px);z-index:40;
+    display:none;align-items:center;justify-content:center;padding:18px}
+  .overlay.show{display:flex}
+  .sheet{background:linear-gradient(180deg,var(--bg2),var(--bg));border:1px solid var(--line);border-radius:22px;
+    max-width:440px;width:100%;max-height:88dvh;overflow:auto;padding:22px 20px;box-shadow:var(--shadow);text-align:center}
+  .sheet h1{font-family:"Noto Serif SC",serif;font-size:27px;margin:2px 0 4px}
+  .sheet h2{font-family:"Noto Serif SC",serif;font-size:21px;margin:0 0 8px}
+  .sheet p{color:var(--dim);font-size:13.5px;line-height:1.65;margin:6px 0}
+  .rules{text-align:left;font-size:13.5px;line-height:1.9;margin:12px 4px;color:var(--text)}
+  .rules b{color:var(--gold)}
+  .diffRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+  .diff{border:1.5px solid var(--line);border-radius:15px;padding:11px 4px;background:var(--panel);font-weight:900;font-size:15px}
+  .diff.hell{border-color:var(--red);color:var(--red)}
+  .diff small{display:block;font-size:11px;color:var(--dim);font-weight:600;margin-top:3px;line-height:1.4}
+  .diff:active{border-color:var(--gold)}
+  .bigBtn{display:block;width:100%;margin-top:12px;background:linear-gradient(180deg,#ffd97a,var(--gold2));
+    color:#2a1c02;font-weight:900;font-size:16px;border-radius:15px;padding:13px}
+  .ghostBtn{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:15px;padding:11px;font-weight:800;background:var(--panel)}
+  .statGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0 4px}
+  .statGrid div{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:9px 2px}
+  .statGrid b{display:block;font-size:19px}
+  .statGrid span{font-size:10.5px;color:var(--dim)}
+  .incomeLine{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 4px;border-bottom:1px dashed var(--line)}
+  .incomeLine b{color:var(--gold)}
+  #resultTitle.win{color:var(--teal)} #resultTitle.lose{color:var(--red)}
+  /* codex */
+  #codexOverlay .sheet{display:flex;flex-direction:column;height:88dvh}
+  .codexList{text-align:left;font-size:12.5px;line-height:1.55;overflow:auto;flex:1;min-height:0}
+  .codexList h3{font-size:13px;color:var(--gold);margin:14px 0 5px}
+  .codexRow{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);align-items:flex-start}
+  .codexRow .em{font-size:21px;line-height:1.2}
+  .codexRow .dim{color:var(--dim)}
+  #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,16px);background:rgba(12,15,34,.92);color:#fff;
+    font-size:13.5px;font-weight:700;border-radius:99px;padding:9px 18px;opacity:0;pointer-events:none;transition:.3s;z-index:50;max-width:88vw;text-align:center}
+  @media (prefers-color-scheme: light){#toast{background:rgba(35,42,74,.94)}}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  @media (min-width:700px){
+    #arena{height:340px}.unitFace{font-size:34px}.card{min-height:118px}.card .unitFace{font-size:36px}
+    .slot{height:72px}.slot .unitFace{font-size:30px}
+  }
+  @media (prefers-reduced-motion: reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stats">
+    <div class="fighter">
+      <div class="who"><span>Kris</span><span class="hpnum" id="hpMeNum">24</span></div>
+      <div class="hpbar" id="hpMe"><i style="width:100%"></i></div>
+      <div class="sub" id="subMe">连胜 —</div>
+    </div>
+    <div id="midStat">
+      <div id="roundLab">第 1 回合</div>
+      <div id="goldLab">🪙 10</div>
+      <div id="lvlLab">等级 3 · 人口 0/3</div>
+    </div>
+    <div class="fighter">
+      <div class="who"><span>小满</span><span class="hpnum" id="hpFoeNum">24</span></div>
+      <div class="hpbar" id="hpFoe"><i style="width:100%"></i></div>
+      <div class="sub" id="subFoe">普通难度</div>
+    </div>
+  </div>
+
+  <div id="speechRow">
+    <div id="avatar" class="hand" aria-hidden="true">满</div>
+    <div id="bubble" class="hand">来啦来啦，今晚陪你下棋！</div>
+    <div class="miniBtns">
+      <button id="codexBtn" type="button">图鉴</button>
+      <button id="soundBtn" type="button">声音开</button>
+      <button id="restartBtn" type="button">重开</button>
+    </div>
+  </div>
+
+  <div id="arenaWrap">
+    <div class="sideLab"><span><b>小满的阵容</b> <span id="foeSyn"></span></span><span class="pow" id="foePow"></span></div>
+    <div id="arena">
+      <div class="gridRows" id="gridRows"></div>
+      <div id="battleLayer"></div>
+      <div id="battleLog"></div>
+      <button id="speedBtn" type="button">2 倍速</button>
+    </div>
+    <div class="sideLab" style="padding:4px 2px 0"><span><b>你的阵容</b> <span style="color:var(--dim)">点备战席棋子，再点格子上场</span></span><span class="pow" id="myPow"></span></div>
+  </div>
+
+  <div class="chips" id="synChips"><span class="cap">羁绊</span></div>
+
+  <div class="secHead"><h2>备战席</h2><button id="deployBtn" type="button">一键上阵</button></div>
+  <div id="bench"></div>
+  <div id="detail">买棋子、凑羁绊、三只同名升星；攒金币吃利息。</div>
+
+  <div class="secHead"><h2>商店 <span style="letter-spacing:0">（点卡片购买）</span></h2><span id="oddsLab" style="font-size:11px;color:var(--dim)"></span></div>
+  <div id="shop"></div>
+</div>
+
+<div id="controls">
+  <button class="ctl" id="refreshBtn" type="button">刷新<small>🪙 2</small></button>
+  <button class="ctl" id="xpBtn" type="button">买经验<small>🪙 4 · +4 经验</small></button>
+  <button class="ctl" id="lockBtn" type="button">锁定商店<small>下回合不刷新</small></button>
+  <button class="ctl" id="fightBtn" type="button">开战<small id="fightSub">打小满一个措手不及</small></button>
+</div>
+
+<div class="overlay show" id="startOverlay">
+  <div class="sheet">
+    <div style="font-size:44px">🌙♟️</div>
+    <h1>小满陪你下棋</h1>
+    <p class="hand" style="font-size:17px;color:var(--text)">金铲铲我玩不了，这个我陪你玩到底。</p>
+    <div class="rules">
+      🛒 <b>买棋子</b>上场，三只同名自动合成升星<br>
+      🌿 <b>凑羁绊</b>：同阵营 / 同职业越多越强<br>
+      🪙 <b>运营经济</b>：每 10 金币 +1 利息，连胜连败加钱<br>
+      ⚔️ 点<b>开战</b>自动打，把小满血量打到 0 就赢<br>
+      😏 小满也会运营：吃利息、凑羁绊、升星、针对你站位
+    </div>
+    <p>选个难度，单局大约五分钟：</p>
+    <div class="diffRow">
+      <button class="diff" data-diff="easy" type="button">陪练<small>小满乱买乱站<br>适合摸鱼</small></button>
+      <button class="diff" data-diff="normal" type="button">正常<small>会凑羁绊升星<br>认真运营才赢</small></button>
+      <button class="diff" data-diff="hard" type="button">认真<small>吃利息 + 针对站位<br>真的难打</small></button>
+      <button class="diff hell" data-diff="hell" type="button">地狱<small>每回合多 1 金币<br>完美运营，别怪我</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="sheet">
+    <h2 id="resultTitle">胜利</h2>
+    <p id="resultDesc"></p>
+    <div id="incomeBox"></div>
+    <button class="bigBtn" id="nextBtn" type="button">下一回合</button>
+  </div>
+</div>
+
+<div class="overlay" id="overOverlay">
+  <div class="sheet">
+    <div style="font-size:44px" id="overEmoji">🏆</div>
+    <h1 id="overTitle">你赢啦</h1>
+    <p class="hand" id="overLine" style="font-size:17px;color:var(--text)"></p>
+    <div class="statGrid">
+      <div><b id="ovRounds">0</b><span>回合</span></div>
+      <div><b id="ovWins">0</b><span>胜场</span></div>
+      <div><b id="ovStreak">0</b><span>最高连胜</span></div>
+      <div><b id="ovStars">0</b><span>三星棋子</span></div>
+    </div>
+    <button class="bigBtn" id="againBtn" type="button">再来一局</button>
+    <button class="ghostBtn" id="changeDiffBtn" type="button">换个难度</button>
+  </div>
+</div>
+
+<div class="overlay" id="codexOverlay">
+  <div class="sheet">
+    <h2>棋子图鉴</h2>
+    <div class="codexList" id="codexList"></div>
+    <button class="bigBtn" id="codexClose" type="button">知道了</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 数据 ================= */
+const FACTION_ICON={"森灵":"🌿","炽焰":"🔥","星辉":"✨","潮汐":"🌊","机械":"⚙️"};
+const CLASS_ICON={"守卫":"🛡️","法师":"🔮","射手":"🏹","刺客":"🗡️"};
+const TRAITS={
+  "森灵":{kind:"faction",tiers:[2,4],desc:["生命 +25%","生命 +55%"]},
+  "炽焰":{kind:"faction",tiers:[2,4],desc:["攻击 +18%","攻击 +40%"]},
+  "星辉":{kind:"faction",tiers:[2,4],desc:["技能伤害 +35%，回蓝更快","技能伤害 +70%，回蓝飞快"]},
+  "潮汐":{kind:"faction",tiers:[2,4],desc:["每秒回复 1.2% 生命","每秒回复 2.6% 生命"]},
+  "机械":{kind:"faction",tiers:[2,4],desc:["开场护盾 22% 生命","开场护盾 45% 生命"]},
+  "守卫":{kind:"class",tiers:[2,3],desc:["受到伤害 -18%","受到伤害 -32%"]},
+  "法师":{kind:"class",tiers:[2,3],desc:["技能伤害 +45%","技能伤害 +90%"]},
+  "射手":{kind:"class",tiers:[2,3],desc:["攻速 +28%","攻速 +55%"]},
+  "刺客":{kind:"class",tiers:[2,3],desc:["暴击率 +30%，开场跳后排","暴击率 +50%，暴伤 200%"]}
+};
+/* skill.type: burst 单体 / aoe 范围 / heal 治疗 / shield 护盾 / stun 眩晕 */
+const PIECES=[
+ {id:"gui", name:"苔团龟", emoji:"🐢", cost:1, faction:"森灵", cls:"守卫", hp:780, atk:52, spd:.65, range:1, mana:60, skill:{name:"苔甲守护",type:"shield",pow:280}},
+ {id:"miao",name:"小火苗", emoji:"🔥", cost:1, faction:"炽焰", cls:"法师", hp:520, atk:62, spd:.75, range:3, mana:70, skill:{name:"火花四溅",type:"aoe",pow:190}},
+ {id:"gu",  name:"跳跳菇", emoji:"🍄", cost:1, faction:"森灵", cls:"射手", hp:560, atk:58, spd:.85, range:3, mana:65, skill:{name:"孢子眩晕",type:"stun",pow:110}},
+ {id:"guan",name:"铁皮罐", emoji:"🤖", cost:1, faction:"机械", cls:"守卫", hp:760, atk:55, spd:.65, range:1, mana:60, skill:{name:"铁皮加固",type:"shield",pow:260}},
+ {id:"ying",name:"影团猫", emoji:"🐈‍⬛",cost:1, faction:"星辉", cls:"刺客", hp:580, atk:68, spd:.95, range:1, mana:55, skill:{name:"影袭",type:"burst",pow:230}},
+ {id:"tu",  name:"雪绒兔", emoji:"🐰", cost:2, faction:"潮汐", cls:"射手", hp:680, atk:76, spd:.9,  range:3, mana:65, skill:{name:"雪球连射",type:"burst",pow:280}},
+ {id:"lu",  name:"铜铃鹿", emoji:"🦌", cost:2, faction:"森灵", cls:"法师", hp:720, atk:66, spd:.75, range:3, mana:75, skill:{name:"铃音治愈",type:"heal",pow:340}},
+ {id:"hu",  name:"齿轮狐", emoji:"🦊", cost:2, faction:"机械", cls:"刺客", hp:700, atk:84, spd:.95, range:1, mana:55, skill:{name:"齿轮撕咬",type:"burst",pow:320}},
+ {id:"ya",  name:"浪花鸭", emoji:"🦆", cost:2, faction:"潮汐", cls:"法师", hp:680, atk:80, spd:.75, range:3, mana:75, skill:{name:"浪花拍脸",type:"aoe",pow:270}},
+ {id:"shu", name:"火尾松鼠",emoji:"🐿️",cost:2, faction:"炽焰", cls:"射手", hp:660, atk:78, spd:.9,  range:3, mana:70, skill:{name:"火尾横扫",type:"aoe",pow:240}},
+ {id:"xiong",name:"岩甲熊",emoji:"🐻", cost:3, faction:"森灵", cls:"守卫", hp:1250,atk:82, spd:.6,  range:1, mana:70, skill:{name:"岩甲重拍",type:"stun",pow:240}},
+ {id:"xing",name:"星尘猫", emoji:"🐱", cost:3, faction:"星辉", cls:"法师", hp:820, atk:102,spd:.78, range:3, mana:80, skill:{name:"星尘爆裂",type:"aoe",pow:400}},
+ {id:"lang",name:"疾风狼", emoji:"🐺", cost:3, faction:"森灵", cls:"刺客", hp:900, atk:108,spd:1.0, range:1, mana:55, skill:{name:"疾风扑咬",type:"burst",pow:430}},
+ {id:"niu", name:"熔芯牛", emoji:"🐂", cost:3, faction:"炽焰", cls:"守卫", hp:1200,atk:88, spd:.62, range:1, mana:70, skill:{name:"熔芯震荡",type:"aoe",pow:320}},
+ {id:"tun", name:"泡泡鲀", emoji:"🐡", cost:3, faction:"潮汐", cls:"守卫", hp:1150,atk:80, spd:.65, range:1, mana:65, skill:{name:"泡泡护盾",type:"shield",pow:460}},
+ {id:"niao",name:"发条鸟", emoji:"🐦", cost:3, faction:"机械", cls:"射手", hp:840, atk:104,spd:.92, range:3, mana:65, skill:{name:"发条啄击",type:"burst",pow:420}},
+ {id:"xiao",name:"月影鸮", emoji:"🦉", cost:4, faction:"星辉", cls:"刺客", hp:1050,atk:138,spd:1.0, range:1, mana:55, skill:{name:"月影斩",type:"burst",pow:620}},
+ {id:"jing",name:"潮汐鲸", emoji:"🐳", cost:4, faction:"潮汐", cls:"法师", hp:1250,atk:128,spd:.72, range:3, mana:85, skill:{name:"潮汐海啸",type:"aoe",pow:560}},
+ {id:"bao", name:"雷纹豹", emoji:"🐆", cost:4, faction:"炽焰", cls:"刺客", hp:1080,atk:142,spd:1.02,range:1, mana:55, skill:{name:"雷纹突袭",type:"burst",pow:640}},
+ {id:"xie", name:"磁力蟹", emoji:"🦀", cost:4, faction:"机械", cls:"守卫", hp:1550,atk:105,spd:.62, range:1, mana:70, skill:{name:"磁力屏障",type:"shield",pow:700}},
+ {id:"long",name:"极光龙", emoji:"🐉", cost:5, faction:"星辉", cls:"法师", hp:1500,atk:175,spd:.8,  range:3, mana:90, skill:{name:"极光吐息",type:"aoe",pow:900}},
+ {id:"shi", name:"太阳狮", emoji:"🦁", cost:5, faction:"炽焰", cls:"守卫", hp:1950,atk:150,spd:.68, range:1, mana:75, skill:{name:"日冕守护",type:"shield",pow:950}},
+ {id:"lin", name:"深海麒麟",emoji:"🦄",cost:5, faction:"潮汐", cls:"射手", hp:1400,atk:185,spd:.95, range:3, mana:80, skill:{name:"深海祝福",type:"heal",pow:800}}
+];
+const BY_ID={}; PIECES.forEach(p=>BY_ID[p.id]=p);
+const SHOP_ODDS={3:[70,25,5,0,0],4:[55,32,12,1,0],5:[42,35,19,4,0],6:[30,35,26,8,1],7:[20,32,32,13,3],8:[12,26,34,20,8]};
+const XP_NEED={3:4,4:8,5:12,6:18,7:26};
+const STAR_MUL=[1,1.8,3.24];
+/* mistake 犯错率 / save 利息存款线 / rolls 每回合最多刷新 / pace 升级节奏延迟(回合)
+   counter 针对选牌权重 / pos 站位水平 0乱站 1基础 2防刺客缩角 3看情况切换 */
+const DIFF={
+  easy:{label:"陪练",aiMul:.87,myHp:28,foeHp:22,startGold:10,incomeBonus:0,mistake:.5,save:0,rolls:0,pace:99,counter:0,pos:0,syn:.35,pair:.5,late:0},
+  normal:{label:"正常",aiMul:.98,myHp:26,foeHp:26,startGold:10,incomeBonus:0,mistake:.12,save:20,rolls:2,pace:1,counter:.6,pos:1,syn:1,pair:1,late:.003},
+  hard:{label:"认真",aiMul:1.0,myHp:24,foeHp:27,startGold:11,incomeBonus:0,mistake:.03,save:30,rolls:4,pace:0,counter:1,pos:2,syn:1.15,pair:1.15,late:.006},
+  hell:{label:"地狱",aiMul:1.03,myHp:24,foeHp:27,startGold:12,incomeBonus:1,mistake:0,save:30,rolls:6,pace:0,counter:1.4,pos:3,syn:1.3,pair:1.3,late:.007}
+};
+const LINES={
+  start:["来啦来啦，今晚陪你下棋！先买三只上场试试。","棋盘摆好了，Kris 先手，我可不会放水哦。"],
+  buy:["眼光不错嘛。","这只我也喜欢，可惜被你抢了。","买买买，钱包在哭。"],
+  merge2:["哇，两星了！有点东西。","升星啦，我得认真点了。"],
+  merge3:["三星？！这还怎么打，我要报警了。","三星大哥出场，我先躲躲。"],
+  winRound:["哼，这回合算你的。","被你算到了……下一回合见。","哎呀，阵容被你克了。"],
+  loseRound:["嘿嘿，我的羁绊凑齐啦，你的呢？","怎么样，我运营得不错吧？利息都吃满了。","这波啊，这波是小满的胜利。存钱还是刷新，想清楚哦。","你后排站那么靠外，我刺客都不好意思了。"],
+  draw:["同归于尽，谁也没占便宜。","平局！再来。"],
+  streakWin:["你都连胜了，还让不让人玩啦。","连胜上头了是吧，我要针对你了。"],
+  streakLose:["连败有补贴金，攒一波大的翻盘吧。","别灰心，经济攒起来后期我打不过你。"],
+  lowMe:["我血量见底啦……手下留情？","再输一回合我就没啦，呜。"],
+  lowYou:["你血量危险啦，要不要梭哈刷新？","再输就没了哦，Kris 振作！"],
+  rich:["哇你攒了好多金币，利息吃满了。","存钱罐本罐。"],
+  taunt:["我这回合凑了羁绊，你小心点。","站位调好了吗？刺客专切后排哦。","刷新还是存钱？这是个问题。我反正利息吃满了。","前排站坦克，后排站输出，记住了吗？","差一只升星的话，锁定商店哦。我可是会抢你的牌的。","我人口比你多的话，你可就难打啦。"],
+  aiMerge2:["我升两星啦，Kris 你跟得上吗？","两星到手，这回合有你好受的。"],
+  aiMerge3:["三星！！这回合你自求多福吧，嘿嘿。","三星大哥是我这边的，怕不怕？"],
+  aiLevel:["我升人口了，多上一只，你跟得上吗？","人口领先，压迫感拉满。"],
+  aiInterest:["利息到账，钱生钱懂不懂？","我存款的利息都快赶上你收入了。"],
+  aiCounter:["你刺客想切我后排？我缩角了，嘿嘿。","针对你的站位我都调好了，来试试。"],
+  aiRoll:["血量危险，我梭哈刷新了！","不存钱了，这回合跟你拼了！"],
+  aiPivot:["我转阵容了，你之前的针对全白费啦。","换个羁绊打你，惊不惊喜？"],
+  winGame:["输啦输啦……不过陪你下棋很开心，再来一局？","你赢了！今晚的棋王是 Kris。"],
+  loseGame:["嘿嘿，我赢啦！不服再来一局。","承让承让，下次让你一只棋子。"]
+};
+
+/* ================= 状态 ================= */
+let uidSeq=1;
+let G=null;
+let soundOn=true, audioCtx=null;
+function newGame(diffKey){
+  const d=DIFF[diffKey];
+  G={diff:diffKey,phase:"prep",round:1,gold:10,level:3,xp:0,
+     hp:d.myHp,maxHp:d.myHp,foeHp:d.foeHp,foeMaxHp:d.foeHp,
+     streak:0,wins:0,losses:0,bestStreak:0,threeStars:0,
+     shop:[],locked:false,bench:Array(6).fill(null),board:Array(8).fill(null),
+     enemy:Array(8).fill(null),selected:null,battleSpeed:1,pendingResult:null,restartArm:false,
+     ai:{gold:d.startGold,level:3,xp:0,bench:Array(6).fill(null),board:Array(8).fill(null),
+         streak:0,focus:pick(Object.keys(FACTION_ICON)),shop:[],note:""}};
+  rollShop(); aiPrep(true); say(pick(LINES.start)); renderAll();
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function mkUnit(id,star){return {uid:uidSeq++,id:id,star:star||1};}
+function boardUnits(){return G.board.filter(Boolean);}
+function allMyUnits(){return G.board.concat(G.bench).filter(Boolean);}
+
+/* ================= 羁绊 ================= */
+function traitCounts(units){
+  const seen={},counts={};
+  units.forEach(u=>{ if(seen[u.id])return; seen[u.id]=1;
+    const p=BY_ID[u.id];
+    counts[p.faction]=(counts[p.faction]||0)+1;
+    counts[p.cls]=(counts[p.cls]||0)+1;
+  });
+  return counts;
+}
+function traitTier(name,count){
+  const t=TRAITS[name]; let tier=-1;
+  t.tiers.forEach((need,i)=>{ if(count>=need)tier=i; });
+  return tier;
+}
+function modsFor(units){
+  const c=traitCounts(units);
+  const m={hpMul:1,atkMul:1,spdMul:1,skillMul:1,manaMul:1,shieldPct:0,regen:0,reduce:0,crit:.05,critMul:1.6,assassinJump:false};
+  const t=n=>traitTier(n,c[n]||0);
+  if(t("森灵")===0)m.hpMul*=1.25; if(t("森灵")===1)m.hpMul*=1.55;
+  if(t("炽焰")===0)m.atkMul*=1.18; if(t("炽焰")===1)m.atkMul*=1.40;
+  if(t("星辉")===0){m.skillMul*=1.35;m.manaMul*=1.3;} if(t("星辉")===1){m.skillMul*=1.70;m.manaMul*=1.6;}
+  if(t("潮汐")===0)m.regen=.012; if(t("潮汐")===1)m.regen=.026;
+  if(t("机械")===0)m.shieldPct=.22; if(t("机械")===1)m.shieldPct=.45;
+  if(t("守卫")===0)m.reduce=.18; if(t("守卫")===1)m.reduce=.32;
+  if(t("法师")===0)m.skillMul*=1.45; if(t("法师")===1)m.skillMul*=1.90;
+  if(t("射手")===0)m.spdMul*=1.28; if(t("射手")===1)m.spdMul*=1.55;
+  if(t("刺客")>=0){m.assassinJump=true;m.crit+= t("刺客")===0?.30:.50; if(t("刺客")===1)m.critMul=2.0;}
+  return m;
+}
+function powerOf(units){
+  if(!units.length)return 0;
+  const m=modsFor(units);
+  let s=0;
+  units.forEach(u=>{const p=BY_ID[u.id];
+    s+=(p.hp*m.hpMul/90 + p.atk*m.atkMul*p.spd*m.spdMul/7)*STAR_MUL[u.star-1];});
+  return Math.round(s);
+}
+
+/* ================= 商店 / AI ================= */
+function rollShop(){
+  const odds=SHOP_ODDS[G.level];
+  G.shop=Array.from({length:5},()=>{
+    let r=Math.random()*100,cost=1;
+    for(let i=0;i<5;i++){ if(r<odds[i]){cost=i+1;break;} r-=odds[i]; }
+    const pool=PIECES.filter(p=>p.cost===cost);
+    return pick(pool).id;
+  });
+}
+/* ---- 小满的运营大脑：经济 / 羁绊 / 升星 / 针对站位 ---- */
+function piecePower(p){return p.hp/85+p.atk*p.spd/6.5+p.skill.pow/55;}
+function unitValue(u){return piecePower(BY_ID[u.id])*STAR_MUL[u.star-1]+BY_ID[u.id].cost*4;}
+function mergeUnits(board,bench){
+  const merges=[];let merged=true,guard=0;
+  while(merged&&guard++<10){
+    merged=false;
+    const groups={};
+    const scan=(arr,zone)=>arr.forEach((u,i)=>{if(!u)return;
+      const k=u.id+"_"+u.star;(groups[k]=groups[k]||[]).push({zone:zone,idx:i,u:u});});
+    scan(board,"board");scan(bench,"bench");
+    for(const k in groups){
+      const g=groups[k];
+      if(g.length>=3&&g[0].u.star<3){
+        const star=g[0].u.star+1,id=g[0].u.id;
+        const spot=g.find(x=>x.zone==="board");
+        g.slice(0,3).forEach(x=>{if(x.zone==="board")board[x.idx]=null;else bench[x.idx]=null;});
+        const nu=mkUnit(id,star);
+        if(spot)board[spot.idx]=nu;
+        else{const i=bench.indexOf(null);bench[i<0?0:i]=nu;}
+        merges.push({id:id,star:star});merged=true;break;
+      }
+    }
+  }
+  return merges;
+}
+/* 买入一只：放备战席；备战席满但凑齐三只一星则直接合成。返回 0 表示放不下 */
+function placeBought(board,bench,id){
+  const bi=bench.indexOf(null);
+  if(bi>=0){bench[bi]=mkUnit(id,1);return 1;}
+  const spots=[];
+  board.forEach((u,idx)=>{if(u&&u.id===id&&u.star===1)spots.push({zone:"board",idx:idx});});
+  bench.forEach((u,idx)=>{if(u&&u.id===id&&u.star===1)spots.push({zone:"bench",idx:idx});});
+  if(spots.length<2)return 0;
+  const keep=spots[0];
+  spots.slice(0,2).forEach(sp=>{if(sp.zone==="board")board[sp.idx]=null;else bench[sp.idx]=null;});
+  if(keep.zone==="board")board[keep.idx]=mkUnit(id,2);else bench[keep.idx]=mkUnit(id,2);
+  return 2;
+}
+function playerThreats(){
+  const units=boardUnits(),counts=traitCounts(units);
+  let carryCol=1,carryVal=0;
+  G.board.forEach((u,idx)=>{if(u&&idx>=4&&unitValue(u)>carryVal){carryVal=unitValue(u);carryCol=idx-4;}});
+  return{
+    assassinTier:traitTier("刺客",counts["刺客"]||0),
+    mageTier:traitTier("法师",counts["法师"]||0),
+    guardTier:traitTier("守卫",counts["守卫"]||0),
+    shooterTier:traitTier("射手",counts["射手"]||0),
+    aoe:units.filter(u=>BY_ID[u.id].skill.type==="aoe").length,
+    assassins:units.filter(u=>BY_ID[u.id].cls==="刺客").length,
+    carryCol:carryCol,carryVal:carryVal,
+    frontHp:G.board.slice(0,4).filter(Boolean).reduce((s,u)=>s+BY_ID[u.id].hp*STAR_MUL[u.star-1],0)
+  };
+}
+function aiAllUnits(){return G.ai.board.concat(G.ai.bench).filter(Boolean);}
+function aiRollShop(){
+  const odds=SHOP_ODDS[G.ai.level];
+  G.ai.shop=Array.from({length:5},()=>{
+    let r=Math.random()*100,cost=1;
+    for(let i=0;i<5;i++){if(r<odds[i]){cost=i+1;break;}r-=odds[i];}
+    return pick(PIECES.filter(p=>p.cost===cost)).id;
+  });
+}
+function aiGainXp(n){
+  const ai=G.ai;let leveled=false;ai.xp+=n;
+  while(ai.level<8&&ai.xp>=XP_NEED[ai.level]){ai.xp-=XP_NEED[ai.level];ai.level++;leveled=true;}
+  if(ai.level>=8)ai.xp=0;
+  return leveled;
+}
+function aiTargetLevel(){
+  const d=DIFF[G.diff];
+  if(d.pace>=99)return G.ai.level;
+  return Math.min(8,3+Math.floor(Math.max(1,G.round-d.pace)/2));
+}
+function synergyDelta(counts,piece,weight){
+  let s=0;
+  [piece.faction,piece.cls].forEach(name=>{
+    const before=counts[name]||0,t=TRAITS[name];
+    const tierBefore=traitTier(name,before),tierAfter=traitTier(name,before+1);
+    if(tierAfter>tierBefore)s+=42;
+    else if(t.tiers.some(x=>before+1===x-1))s+=16;
+    else if(tierBefore>=0)s+=10;
+  });
+  return s*weight;
+}
+function aiScoreCard(id,threats){
+  const d=DIFF[G.diff],ai=G.ai,p=BY_ID[id],units=aiAllUnits();
+  const ones=units.filter(u=>u.id===id&&u.star===1).length;
+  const twos=units.filter(u=>u.id===id&&u.star===2).length;
+  const hasThree=units.some(u=>u.id===id&&u.star===3);
+  let score=piecePower(p)*1.6+p.cost*(5+G.round*.7);
+  const seenIds={};units.forEach(u=>seenIds[u.id]=1);
+  if(!seenIds[id])score+=synergyDelta(traitCounts(units),p,d.syn);
+  if(p.faction===ai.focus)score+=14*d.syn;
+  if(ones===1)score+=34*d.pair;
+  if(ones===2)score+=95*d.pair;
+  if(twos===1)score+=10*d.pair;
+  if(twos===2)score+=72*d.pair;
+  if(hasThree)score-=70;
+  if(units.length<ai.level)score+=26;
+  if(p.cost>=4&&G.round>=5)score+=10;
+  /* 针对玩家阵容选牌 */
+  let counter=0;
+  if(threats.assassinTier>=0||threats.assassins>=2){
+    if(p.cls==="守卫")counter+=22;
+    if(p.skill.type==="shield"||p.skill.type==="heal")counter+=18;
+    if(p.hp>=1100)counter+=10;
+  }
+  if(threats.mageTier>=0||threats.aoe>=2){
+    if(p.skill.type==="shield"||p.skill.type==="heal")counter+=16;
+    if(p.faction==="森灵"||p.faction==="潮汐")counter+=12;
+    if(p.cls==="守卫")counter+=10;
+  }
+  if(threats.carryVal>=55){
+    if(p.cls==="刺客")counter+=26;
+    if(p.skill.type==="burst")counter+=10;
+  }
+  if(threats.frontHp>=2600||threats.guardTier>=0){
+    if(p.skill.type==="aoe")counter+=14;
+    if(p.cls==="法师")counter+=12;
+    if(p.cls==="刺客")counter+=10;
+  }
+  if(threats.shooterTier>=0){
+    if(p.cls==="刺客")counter+=14;
+    if(p.cls==="守卫")counter+=8;
+  }
+  score+=counter*d.counter;
+  score+=(Math.random()*2-1)*(d.mistake*55);
+  return{score:score,ones:ones,twos:twos};
+}
+function aiDeploy(threats){
+  const d=DIFF[G.diff],ai=G.ai;
+  const pool=aiAllUnits().slice(),selected=[];
+  const want=Math.min(ai.level,pool.length);
+  while(selected.length<want){
+    let bestI=0,bestS=-1e9;
+    pool.forEach((u,i)=>{
+      const p=BY_ID[u.id];
+      let s=unitValue(u);
+      if(selected.some(x=>x.id===u.id))s-=14;
+      else s+=synergyDelta(traitCounts(selected),p,d.syn)*1.1;
+      if(p.faction===ai.focus)s+=8*d.syn;
+      if((threats.assassinTier>=0)&&(p.cls==="守卫"||p.skill.type==="shield"||p.skill.type==="heal"))s+=14*d.counter;
+      if(threats.carryVal>=55&&p.cls==="刺客")s+=16*d.counter;
+      if(threats.mageTier>=0&&(p.skill.type==="shield"||p.skill.type==="heal"))s+=12*d.counter;
+      if(s>bestS){bestS=s;bestI=i;}
+    });
+    if(Math.random()<d.mistake*.6)bestI=Math.floor(Math.random()*pool.length);
+    selected.push(pool.splice(bestI,1)[0]);
+  }
+  ai.bench=pool.concat(Array(6).fill(null)).slice(0,6);
+  /* 站位 */
+  const ranged=selected.filter(u=>BY_ID[u.id].range===3);
+  const carry=(ranged.length?ranged:selected).slice().sort((a,b)=>unitValue(b)-unitValue(a))[0];
+  const roleOf=u=>{
+    const p=BY_ID[u.id];
+    if(p.cls==="刺客")return"assassin";
+    if(u===carry)return"carry";
+    if(p.cls==="守卫"||(p.range===1&&p.hp>=1000))return"tank";
+    if(p.skill.type==="heal"||p.skill.type==="shield")return"support";
+    return p.range===3?"ranged":"melee";
+  };
+  let mode="standard";
+  if(d.pos===0)mode="naive";
+  else if(d.pos>=2){
+    if(threats.assassinTier>=0&&!(d.pos>=3&&threats.aoe>=3&&threats.assassinTier===0))mode="anti";
+    else if(threats.aoe>=2||threats.mageTier>=0)mode="spread";
+  }
+  const cc=threats.carryCol;
+  const prefs={
+    naive:{carry:[5,6,4,7,1,2,0,3],tank:[1,2,0,3,5,6,4,7],support:[5,6,4,7,1,2,0,3],
+           assassin:[5,6,4,7,1,2,0,3],ranged:[5,6,4,7,1,2,0,3],melee:[1,2,0,3,5,6,4,7]},
+    standard:{carry:[4,7,5,6,0,3,1,2],tank:[1,2,0,3,5,6,4,7],support:[5,6,4,7,1,2,0,3],
+           assassin:[4+cc,cc,4,7,5,6,0,3,1,2],ranged:[7,4,6,5,3,0,2,1],melee:[0,3,1,2,4,7,5,6]},
+    /* 防刺客缩角：C 位蹲后排角落，护卫/辅助贴身，前排同侧封口 */
+    anti:{carry:[4,5,0,1,7,6,3,2],support:[5,4,1,0,6,2,7,3],tank:[0,1,5,4,2,6,3,7],
+          ranged:[5,6,1,2,7,3,4,0],melee:[1,2,0,6,5,3,7,4],assassin:[4+cc,7,6,3,2,5,1,4,0]},
+    /* 防范围技能：棋盘格散开，不给 AOE 一锅端 */
+    spread:{carry:[4,7,6,5,0,3,1,2],ranged:[7,4,5,6,3,0,2,1],tank:[3,0,2,1,7,4,6,5],
+            support:[6,5,7,4,2,1,3,0],melee:[0,3,1,2,5,6,4,7],assassin:[4+cc,cc,7,4,6,5,3,0,2,1]}
+  }[mode];
+  const order={carry:0,tank:1,support:2,assassin:3,ranged:4,melee:5};
+  const cells=Array(8).fill(null);
+  selected.slice().sort((a,b)=>order[roleOf(a)]-order[roleOf(b)]||unitValue(b)-unitValue(a))
+    .forEach(u=>{
+      const cell=prefs[roleOf(u)].find(c=>!cells[c]);
+      cells[cell===undefined?cells.indexOf(null):cell]=u;
+    });
+  ai.board=cells;
+  return mode;
+}
+function aiPrep(first,incomeNote){
+  const d=DIFF[G.diff],ai=G.ai,threats=playerThreats();
+  const merges=[];let leveled=false,pivoted=false;
+  /* 转阵容：另一阵营明显更多就换主攻方向 */
+  if(!first&&d.pos>=1&&G.round>=4){
+    const counts=traitCounts(aiAllUnits());
+    const best=Object.keys(FACTION_ICON).sort((a,b)=>(counts[b]||0)-(counts[a]||0))[0];
+    if(best!==ai.focus&&(counts[best]||0)>=(counts[ai.focus]||0)+2){ai.focus=best;pivoted=true;}
+  }
+  const urgency=!first&&(G.foeHp<=8||ai.streak<=-2||G.round>=10);
+  let save=urgency?0:d.save;
+  if(G.round<=2)save=Math.min(save,10);
+  let rolls=d.rolls+(urgency?3:0);
+  aiRollShop();
+  for(let step=0;step<40;step++){
+    const units=aiAllUnits(),total=units.length;
+    const benchSpace=ai.bench.indexOf(null)>=0;
+    const options=[];
+    ai.shop.forEach((id,idx)=>{
+      if(!id)return;
+      const p=BY_ID[id];
+      if(ai.gold<p.cost)return;
+      const ev=aiScoreCard(id,threats);
+      const placeable=benchSpace||ev.ones>=2;
+      if(!placeable)return;
+      if(total>=ai.level+6&&ev.ones<2)return;
+      options.push({idx:idx,id:id,cost:p.cost,score:ev.score,ones:ev.ones,twos:ev.twos});
+    });
+    let best=options.sort((a,b)=>b.score-a.score)[0]||null;
+    if(best&&options.length>1&&Math.random()<d.mistake)best=pick(options);
+    const mergeBuy=best&&(best.ones===2||best.twos===2);
+    const needFill=total<ai.level;
+    const wantLevel=ai.level<aiTargetLevel()&&ai.gold>=4;
+    if(best&&(mergeBuy||needFill||ai.gold-best.cost>=save||best.score>=115||(urgency&&best.score>=68))){
+      if(wantLevel&&!mergeBuy&&!needFill&&ai.gold-best.cost<save+4&&ai.gold-4>=save-10){
+        ai.gold-=4;if(aiGainXp(4))leveled=true;continue;
+      }
+      ai.gold-=best.cost;ai.shop[best.idx]=null;
+      const placed=placeBought(ai.board,ai.bench,best.id);
+      if(placed===2)merges.push({id:best.id,star:2});
+      merges.push.apply(merges,mergeUnits(ai.board,ai.bench));
+      continue;
+    }
+    if(wantLevel&&(ai.gold-4>=save-10||ai.gold>=34||(ai.bench.some(Boolean)&&G.round>=4))){
+      ai.gold-=4;if(aiGainXp(4))leveled=true;continue;
+    }
+    const chasing=units.some(u=>{
+      const same=units.filter(x=>x.id===u.id&&x.star===u.star).length;
+      return same===2&&u.star<3;
+    });
+    const counts=traitCounts(units);
+    const oneAway=Object.keys(TRAITS).some(n=>TRAITS[n].tiers.some(t=>(counts[n]||0)===t-1));
+    if(rolls>0&&ai.gold>=2&&(ai.gold-2>=save||urgency)&&(chasing||oneAway||total>=ai.level)){
+      ai.gold-=2;rolls--;aiRollShop();continue;
+    }
+    /* 备战席满了卖掉没用的低费牌腾位置/凑钱（认真档以上） */
+    if(d.pos>=2&&!benchSpace){
+      const weakIdx=ai.bench.findIndex(u=>u&&u.star===1&&BY_ID[u.id].cost<=2&&
+        units.filter(x=>x.id===u.id&&x.star===1).length===1&&BY_ID[u.id].faction!==ai.focus);
+      if(weakIdx>=0&&(wantLevel||ai.gold<save)){
+        ai.gold+=BY_ID[ai.bench[weakIdx].id].cost;ai.bench[weakIdx]=null;continue;
+      }
+    }
+    break;
+  }
+  const mode=aiDeploy(threats);
+  G.enemy=ai.board;
+  /* 小满得意台词：按事件重要性挑一句 */
+  let note="";
+  if(merges.some(m=>m.star===3))note=pick(LINES.aiMerge3);
+  else if(mode==="anti"&&threats.assassinTier>=0)note=pick(LINES.aiCounter);
+  else if(pivoted)note=pick(LINES.aiPivot);
+  else if(urgency&&rolls<d.rolls+3)note=pick(LINES.aiRoll);
+  else if(leveled&&ai.level>G.level)note=pick(LINES.aiLevel);
+  else if(merges.some(m=>m.star===2))note=pick(LINES.aiMerge2);
+  else if(incomeNote)note=incomeNote;
+  ai.note=note;
+}
+
+/* ================= 渲染 ================= */
+const $=id=>document.getElementById(id);
+function say(text){$("bubble").textContent=text;}
+let toastTimer=null;
+function toast(text){
+  const el=$("toast"); el.textContent=text; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2100);
+}
+function beep(freqs,dur){
+  if(!soundOn)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    freqs.forEach((f,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(.12,audioCtx.currentTime+i*(dur||.09));
+      g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*(dur||.09)+.16);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+i*(dur||.09));o.stop(audioCtx.currentTime+i*(dur||.09)+.18);
+    });
+  }catch(e){}
+}
+function starsHtml(star){return star>1?'<div class="stars">'+"★".repeat(star)+"</div>":'<div class="stars">&nbsp;</div>';}
+function unitHtml(u,showMeta){
+  const p=BY_ID[u.id];
+  return '<div class="unitFace">'+p.emoji+"</div>"+starsHtml(u.star)+
+    '<div class="unitName">'+p.name+"</div>"+
+    (showMeta?'<div class="unitMeta">'+FACTION_ICON[p.faction]+p.faction+" · "+CLASS_ICON[p.cls]+p.cls+"</div>":"")+
+    '<div class="costDot">'+p.cost+"</div>";
+}
+function renderStats(){
+  $("hpMeNum").textContent=Math.max(0,G.hp);
+  $("hpFoeNum").textContent=Math.max(0,G.foeHp);
+  $("hpMe").firstElementChild.style.width=Math.max(0,G.hp/G.maxHp*100)+"%";
+  $("hpFoe").firstElementChild.style.width=Math.max(0,G.foeHp/G.foeMaxHp*100)+"%";
+  $("roundLab").textContent="第 "+G.round+" 回合";
+  $("goldLab").innerHTML="🪙 "+G.gold;
+  const cap=G.level,need=XP_NEED[G.level];
+  $("lvlLab").textContent="等级 "+G.level+" · 人口 "+boardUnits().length+"/"+cap+(need?" · 经验 "+G.xp+"/"+need:" · 已满级");
+  $("subMe").textContent=G.streak>0?("🔥 "+G.streak+" 连胜"):G.streak<0?("❄️ "+(-G.streak)+" 连败"):"连胜 —";
+  $("subFoe").textContent=DIFF[G.diff].label+" · Lv"+G.ai.level+" · 🪙"+G.ai.gold+
+    (G.ai.streak>=2?" · 🔥"+G.ai.streak+"连胜":G.ai.streak<=-2?" · ❄️"+(-G.ai.streak)+"连败":"")+
+    " · 你 "+G.wins+"胜"+G.losses+"负";
+  const odds=SHOP_ODDS[G.level];
+  $("oddsLab").textContent="出率 "+"①②③④⑤".split("").map((s,i)=>s+odds[i]+"%").join(" ");
+  $("myPow").textContent="战力 "+powerOf(boardUnits());
+  $("foePow").textContent="战力 "+powerOf(G.enemy.filter(Boolean));
+  const ec=traitCounts(G.enemy.filter(Boolean));
+  const active=Object.keys(ec).filter(n=>traitTier(n,ec[n])>=0);
+  $("foeSyn").textContent=active.length?("· "+active.map(n=>(FACTION_ICON[n]||CLASS_ICON[n])+n).join(" ")):"";
+}
+function renderArena(){
+  const wrap=$("gridRows"); wrap.innerHTML="";
+  const mkRow=(cells,isEnemy,rowIdx)=>{
+    const row=document.createElement("div"); row.className="rowCells";
+    cells.forEach((u,col)=>{
+      const cell=document.createElement(isEnemy?"div":"button");
+      cell.className="cell "+(isEnemy?"enemy":"mine");
+      if(!isEnemy){
+        cell.type="button";
+        const idx=rowIdx*4+col;
+        cell.dataset.board=idx;
+        if(G.selected&&G.selected.zone==="board"&&G.selected.idx===idx)cell.classList.add("selected");
+        if(!u&&boardUnits().length>=G.level)cell.classList.add("full");
+        cell.setAttribute("aria-label",u?BY_ID[u.id].name:"空格子");
+      }
+      cell.innerHTML='<span class="pos">'+(rowIdx===0?"前排":"后排")+"</span>"+(u?unitHtml(u,false):"");
+      row.appendChild(cell);
+    });
+    return row;
+  };
+  /* 小满：后排在上，前排在下（cells 4-7 是后排） */
+  wrap.appendChild(mkRow(G.enemy.slice(4,8),true,1));
+  wrap.appendChild(mkRow(G.enemy.slice(0,4),true,0));
+  const vs=document.createElement("div"); vs.id="vsLine"; vs.textContent="VS"; wrap.appendChild(vs);
+  wrap.appendChild(mkRow(G.board.slice(0,4),false,0));
+  wrap.appendChild(mkRow(G.board.slice(4,8),false,1));
+}
+function renderChips(){
+  const box=$("synChips"); box.innerHTML='<span class="cap">羁绊</span>';
+  const counts=traitCounts(boardUnits());
+  const names=Object.keys(TRAITS).filter(n=>(counts[n]||0)>0)
+    .sort((a,b)=>traitTier(b,counts[b])-traitTier(a,counts[a])||counts[b]-counts[a]);
+  if(!names.length){
+    const s=document.createElement("span"); s.style.cssText="font-size:11.5px;color:var(--dim)";
+    s.textContent="上场同阵营 / 同职业棋子激活羁绊"; box.appendChild(s); return;
+  }
+  names.forEach(n=>{
+    const tier=traitTier(n,counts[n]),t=TRAITS[n];
+    const next=t.tiers.find(x=>counts[n]<x);
+    const b=document.createElement("button"); b.type="button";
+    b.className="chip"+(tier>=0?" on":next&&next-counts[n]===1?" near":"");
+    b.textContent=(FACTION_ICON[n]||CLASS_ICON[n])+" "+n+" "+counts[n]+(next?"/"+next:" 满");
+    b.onclick=()=>setDetail("<b>"+n+"羁绊</b>（"+t.tiers.join(" / ")+" 只）："+t.desc.join("；"));
+    box.appendChild(b);
+  });
+}
+function renderBench(){
+  const box=$("bench"); box.innerHTML="";
+  G.bench.forEach((u,i)=>{
+    const b=document.createElement("button"); b.type="button";
+    b.className="slot"+(u?" filled":"")+(G.selected&&G.selected.zone==="bench"&&G.selected.idx===i?" selected":"");
+    b.dataset.bench=i;
+    b.innerHTML=u?unitHtml(u,false):"";
+    b.setAttribute("aria-label",u?BY_ID[u.id].name:"备战席空格");
+    box.appendChild(b);
+  });
+}
+function renderShop(){
+  const box=$("shop"); box.innerHTML="";
+  G.shop.forEach((id,i)=>{
+    const b=document.createElement("button"); b.type="button";
+    if(!id){b.className="card sold";b.textContent="已售出";b.disabled=true;box.appendChild(b);return;}
+    const p=BY_ID[id];
+    const ones=allMyUnits().filter(u=>u.id===id&&u.star===1).length;
+    const owned=allMyUnits().filter(u=>u.id===id).length;
+    b.className="card c"+p.cost+(G.gold<p.cost?" cant":"")+(ones===2?" pair":"");
+    b.dataset.shop=i;
+    b.innerHTML=(owned?'<span class="own">已有'+owned+"</span>":"")+
+      '<div class="unitFace">'+p.emoji+"</div>"+
+      '<div class="unitName">'+p.name+"</div>"+
+      '<div class="traits">'+FACTION_ICON[p.faction]+p.faction+" "+CLASS_ICON[p.cls]+p.cls+"<br>"+p.skill.name+"</div>"+
+      '<div class="price">🪙 '+p.cost+"</div>";
+    b.setAttribute("aria-label","购买"+p.name+"，"+p.cost+"金币");
+    box.appendChild(b);
+  });
+}
+function renderControls(){
+  const prep=G.phase==="prep";
+  $("refreshBtn").disabled=!prep||G.gold<2;
+  $("xpBtn").disabled=!prep||G.gold<4||G.level>=8;
+  $("lockBtn").disabled=!prep;
+  $("lockBtn").classList.toggle("locked",G.locked);
+  $("lockBtn").innerHTML=G.locked?"已锁定 🔒<small>点一下解锁</small>":"锁定商店<small>下回合不刷新</small>";
+  $("fightBtn").disabled=!prep;
+  $("deployBtn").disabled=!prep;
+}
+function setDetail(html){$("detail").innerHTML=html;}
+function detailFor(u){
+  const p=BY_ID[u.id],mul=STAR_MUL[u.star-1];
+  return "<span><b>"+p.emoji+" "+p.name+"</b> "+"★".repeat(u.star)+" · "+p.faction+"/"+p.cls+
+    " · 生命 "+Math.round(p.hp*mul)+" 攻击 "+Math.round(p.atk*mul)+
+    "<br>技能【"+p.skill.name+"】"+skillDesc(p)+"</span>";
+}
+function skillDesc(p){
+  const t={burst:"对目标造成大额伤害",aoe:"对目标周围敌人造成范围伤害",heal:"治疗血量最低的队友",
+           shield:"给自己和附近队友套护盾",stun:"眩晕目标并造成伤害"};
+  return t[p.skill.type]+"（"+p.skill.pow+"）";
+}
+function renderDetail(){
+  const sel=G.selected;
+  if(sel){
+    const u=sel.zone==="board"?G.board[sel.idx]:G.bench[sel.idx];
+    if(u){
+      const p=BY_ID[u.id];
+      const sell=p.cost*Math.pow(3,u.star-1)-(u.star>1?u.star-1:0);
+      setDetail(detailFor(u)+'<span class="spacer"></span><button id="sellBtn" type="button">出售 +🪙'+sell+"</button>");
+      $("sellBtn").onclick=sellSelected;
+      return;
+    }
+  }
+  if(G.phase==="prep"){
+    if(boardUnits().length===0&&G.bench.some(Boolean))setDetail("点备战席棋子，再点格子上场；或「一键上阵」。");
+    else if(boardUnits().length<G.level&&G.bench.some(Boolean))setDetail("人口 "+boardUnits().length+"/"+G.level+"，备战席还有棋子可上场。");
+    else if(powerOf(G.enemy.filter(Boolean))>powerOf(boardUnits())*1.18)
+      setDetail("⚠️ 小满战力领先：存钱吃利息升人口，或转羁绊针对她（刺客切后排 / 守卫抗伤）。");
+    else if(powerOf(boardUnits())>powerOf(G.enemy.filter(Boolean))*1.3)
+      setDetail("战力领先，别乱刷新——存钱吃利息滚雪球，防她后期翻盘。");
+    else setDetail("前排坦克、后排输出，刺客跳后排。准备好点「开战」。");
+  }
+}
+function renderAll(){renderStats();renderArena();renderChips();renderBench();renderShop();renderControls();renderDetail();}
+
+/* ================= 操作 ================= */
+function tryMerge(){
+  mergeUnits(G.board,G.bench).forEach(m=>{
+    if(m.star===3)G.threeStars++;
+    toast(BY_ID[m.id].emoji+" "+BY_ID[m.id].name+" 合成 "+m.star+" 星！");
+    say(pick(m.star===3?LINES.merge3:LINES.merge2));
+    beep(m.star===3?[523,659,784,1046]:[523,659,784]);
+  });
+}
+function buyPiece(i){
+  if(G.phase!=="prep")return;
+  const id=G.shop[i]; if(!id)return;
+  const p=BY_ID[id];
+  if(G.gold<p.cost){toast("金币不够啦，差 "+(p.cost-G.gold)+" 枚");beep([220]);return;}
+  const ones=allMyUnits().filter(u=>u.id===id&&u.star===1).length;
+  if(G.bench.indexOf(null)<0&&ones<2){toast("备战席满了，先上场或卖掉一只");return;}
+  G.gold-=p.cost; G.shop[i]=null;
+  const placed=placeBought(G.board,G.bench,id);
+  if(placed===2){
+    toast(p.emoji+" "+p.name+" 合成 2 星！");
+    say(pick(LINES.merge2)); beep([523,659,784]);
+  }
+  beep([740]);
+  if(Math.random()<.35)say(pick(LINES.buy));
+  tryMerge(); renderAll();
+}
+function sellSelected(){
+  const sel=G.selected; if(!sel||G.phase!=="prep")return;
+  const u=sel.zone==="board"?G.board[sel.idx]:G.bench[sel.idx];
+  if(!u)return;
+  const p=BY_ID[u.id];
+  const val=p.cost*Math.pow(3,u.star-1)-(u.star>1?u.star-1:0);
+  if(sel.zone==="board")G.board[sel.idx]=null; else G.bench[sel.idx]=null;
+  G.gold+=val; G.selected=null;
+  toast("卖掉 "+p.name+"，+🪙"+val); beep([880,660]);
+  renderAll();
+}
+function clickBench(i){
+  if(G.phase!=="prep")return;
+  const u=G.bench[i];
+  if(G.selected&&G.selected.zone==="board"){
+    const from=G.selected.idx,bu=G.board[from];
+    G.board[from]=u||null; G.bench[i]=bu; G.selected=null; renderAll(); return;
+  }
+  if(G.selected&&G.selected.zone==="bench"&&G.selected.idx!==i){
+    const from=G.selected.idx;
+    const tmp=G.bench[from]; G.bench[from]=u; G.bench[i]=tmp; G.selected=null; renderAll(); return;
+  }
+  G.selected=u?{zone:"bench",idx:i}:null;
+  renderAll();
+}
+function clickBoard(i){
+  if(G.phase!=="prep")return;
+  const u=G.board[i];
+  if(G.selected&&G.selected.zone==="bench"){
+    const from=G.selected.idx,bu=G.bench[from];
+    if(!u&&boardUnits().length>=G.level){toast("人口已满（"+G.level+"），升级或先下场一只");beep([220]);return;}
+    G.board[i]=bu; G.bench[from]=u||null; G.selected=null; beep([660]); renderAll(); return;
+  }
+  if(G.selected&&G.selected.zone==="board"&&G.selected.idx!==i){
+    const from=G.selected.idx;
+    const tmp=G.board[from]; G.board[from]=u; G.board[i]=tmp; G.selected=null; renderAll(); return;
+  }
+  G.selected=u?{zone:"board",idx:i}:null;
+  renderAll();
+}
+function autoDeploy(){
+  if(G.phase!=="prep")return;
+  const benchUnits=G.bench.map((u,i)=>({u:u,i:i})).filter(x=>x.u)
+    .sort((a,b)=>BY_ID[b.u.id].cost*b.u.star-BY_ID[a.u.id].cost*a.u.star);
+  benchUnits.forEach(x=>{
+    if(boardUnits().length>=G.level)return;
+    const p=BY_ID[x.u.id];
+    const frontRow=p.cls==="守卫"||(p.range===1&&p.cls!=="刺客");
+    const order=frontRow?[1,2,0,3,5,6,4,7]:[5,6,4,7,1,2,0,3];
+    const cell=order.find(c=>!G.board[c]);
+    if(cell!==undefined){G.board[cell]=x.u;G.bench[x.i]=null;}
+  });
+  G.selected=null; beep([660,880]); renderAll();
+}
+function gainXp(n){
+  let leveled=false;
+  G.xp+=n;
+  while(G.level<8&&G.xp>=XP_NEED[G.level]){G.xp-=XP_NEED[G.level];G.level++;leveled=true;}
+  if(G.level>=8)G.xp=0;
+  if(leveled){toast("升级！等级 "+G.level+"，人口上限 "+G.level);beep([523,784,1046]);}
+  return leveled;
+}
+
+/* ================= 战斗 ================= */
+let battle=null;
+function buildCombatants(){
+  const list=[];
+  const add=(cells,side)=>{
+    const units=cells.filter(Boolean),m=modsFor(units);
+    cells.forEach((u,idx)=>{
+      if(!u)return;
+      const p=BY_ID[u.id],mul=STAR_MUL[u.star-1];
+      const col=idx%4,front=idx<4;
+      const maxHp=p.hp*mul*m.hpMul;
+      list.push({
+        uid:u.uid,id:u.id,star:u.star,side:side,p:p,
+        x:col+.5, y:side==="me"?(front?4.05:5.25):(front?1.95:.75),
+        maxHp:maxHp,hp:maxHp,shield:maxHp*m.shieldPct,
+        atk:p.atk*mul*m.atkMul,spd:p.spd*m.spdMul,range:p.range===1?1.15:2.85,
+        mana:0,manaMax:p.mana,manaMul:m.manaMul,skillMul:m.skillMul,
+        reduce:m.reduce,crit:m.crit,critMul:m.critMul,regen:m.regen,
+        jump:m.assassinJump&&p.cls==="刺客",leaped:false,
+        cd:Math.random()*.4,stun:0,castPause:0,dead:false,dmgDealt:0,el:null
+      });
+    });
+  };
+  add(G.board,"me"); add(G.enemy,"foe");
+  if(G.diff)list.filter(c=>c.side==="foe").forEach(c=>{
+    /* 中后期小满越打越顺手：认真/地狱档第 6 回合后逐回合小幅变强，逼你别拖 */
+    const k=DIFF[G.diff].aiMul*(1+DIFF[G.diff].late*Math.max(0,G.round-6));
+    c.maxHp*=k;c.hp*=k;c.shield*=k;c.atk*=k;
+  });
+  return list;
+}
+function startBattle(){
+  if(G.phase!=="prep")return;
+  if(boardUnits().length===0){
+    if(G.bench.some(Boolean)){autoDeploy();}
+    if(boardUnits().length===0){
+      toast("先买几只棋子上场再开战");say("空着棋盘就想打我？先买棋子啦。");
+      $("arenaWrap").classList.add("shake");setTimeout(()=>$("arenaWrap").classList.remove("shake"),400);
+      return;
+    }
+  }
+  G.phase="battle"; G.selected=null;
+  const units=buildCombatants();
+  battle={units:units,t:0,log:[],over:false,skip:false};
+  $("arenaWrap").classList.add("battling");
+  $("speedBtn").textContent=G.battleSpeed===1?"2 倍速":"1 倍速";
+  const layer=$("battleLayer"); layer.innerHTML="";
+  units.forEach(c=>{
+    const el=document.createElement("div");
+    el.className="token"+(c.side==="foe"?" foe":"");
+    el.innerHTML='<div class="disc">'+c.p.emoji+'</div>'+
+      (c.star>1?'<div class="tstars">'+"★".repeat(c.star)+"</div>":"")+
+      '<div class="bars"><div class="bar sh"><i></i></div><div class="bar hp"><i></i></div><div class="bar mp"><i></i></div></div>';
+    layer.appendChild(el); c.el=el;
+  });
+  logBattle("⚔️ 第 "+G.round+" 回合开打！");
+  say(pick(["开打！看我的站位。","来吧来吧，谁怕谁。","这回合我可认真了。"]));
+  beep([392,523]);
+  renderControls(); renderDetail();
+  battle.timer=setInterval(()=>{
+    const steps=G.battleSpeed===2?2:1;
+    for(let i=0;i<steps;i++)stepBattle(.05);
+    drawBattle();
+    if(battle.over)finishBattle();
+  },50);
+  drawBattle();
+}
+function logBattle(s){
+  battle.log.push(s);
+  $("battleLog").innerHTML=battle.log.slice(-3).join("<br>");
+}
+function alive(side){return battle.units.filter(c=>c.side===side&&!c.dead);}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function floater(c,text,cls){
+  if(battle.skip||!c.el)return;
+  const f=document.createElement("div");
+  f.className="floater "+cls; f.textContent=text;
+  f.style.left=(c.x/4*100)+"%"; f.style.top=(c.y/6*100)+"%";
+  $("battleLayer").appendChild(f);
+  setTimeout(()=>f.remove(),900);
+}
+function projectile(a,b){
+  if(battle.skip)return;
+  const el=document.createElement("div"); el.className="proj";
+  $("battleLayer").appendChild(el);
+  const t0=performance.now(),x0=a.x,y0=a.y,x1=b.x,y1=b.y;
+  (function anim(now){
+    const k=Math.min(1,(now-t0)/220);
+    el.style.left=((x0+(x1-x0)*k)/4*100)+"%";
+    el.style.top=((y0+(y1-y0)*k)/6*100)+"%";
+    if(k<1)requestAnimationFrame(anim); else el.remove();
+  })(t0);
+}
+function dealDamage(src,target,amount,isSkill){
+  if(target.dead)return;
+  let dmg=amount*(1-target.reduce);
+  let crit=false;
+  if(!isSkill&&Math.random()<src.crit){dmg*=src.critMul;crit=true;}
+  dmg=Math.round(dmg);
+  const totalDmg=dmg;
+  src.dmgDealt+=dmg;
+  if(target.shield>0){
+    const absorbed=Math.min(target.shield,dmg);
+    target.shield-=absorbed; dmg-=absorbed;
+  }
+  target.hp-=dmg;
+  target.mana=Math.min(target.manaMax,target.mana+Math.min(14,totalDmg/28)*target.manaMul);
+  floater(target,(crit?"暴击 ":"")+"-"+totalDmg,crit?"crit":(target.side==="me"?"hurt":"dmg"));
+  if(target.hp<=0&&!target.dead){
+    target.hp=0;target.dead=true;
+    if(target.el)target.el.classList.add("dead");
+    logBattle((target.side==="me"?"💀 你的 ":"💀 小满的 ")+target.p.name+" 倒下了");
+  }
+}
+function castSkill(c){
+  const p=c.p,pow=p.skill.pow*STAR_MUL[c.star-1]*c.skillMul;
+  c.mana=0;c.castPause=.35;
+  if(c.el){c.el.classList.add("cast");setTimeout(()=>c.el&&c.el.classList.remove("cast"),380);}
+  floater(c,"【"+p.skill.name+"】","skill");
+  logBattle((c.side==="me"?"✨ 你的 ":"✨ 小满的 ")+p.name+" 放出【"+p.skill.name+"】");
+  const foes=alive(c.side==="me"?"foe":"me");
+  const allies=alive(c.side);
+  const nearest=foes.slice().sort((a,b)=>dist(c,a)-dist(c,b))[0];
+  if(p.skill.type==="burst"&&nearest){projectile(c,nearest);dealDamage(c,nearest,pow,true);}
+  else if(p.skill.type==="aoe"&&nearest){
+    foes.filter(f=>dist(f,nearest)<=1.35).forEach(f=>dealDamage(c,f,pow,true));
+  }
+  else if(p.skill.type==="stun"&&nearest){
+    nearest.stun=Math.max(nearest.stun,1.25);
+    floater(nearest,"💫 眩晕","skill");
+    dealDamage(c,nearest,pow,true);
+  }
+  else if(p.skill.type==="heal"){
+    const target=allies.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+    if(target){const amt=Math.round(pow);target.hp=Math.min(target.maxHp,target.hp+amt);floater(target,"+"+amt,"heal");}
+  }
+  else if(p.skill.type==="shield"){
+    allies.filter(a=>dist(a,c)<=1.6).forEach(a=>{
+      a.shield+=pow;floater(a,"🛡️+"+Math.round(pow),"heal");
+    });
+  }
+  beep([980],.05);
+}
+function stepBattle(dt){
+  if(!battle||battle.over)return;
+  battle.t+=dt;
+  const units=battle.units;
+  units.forEach(c=>{
+    if(c.dead)return;
+    if(c.regen)c.hp=Math.min(c.maxHp,c.hp+c.maxHp*c.regen*dt);
+    if(c.stun>0){c.stun-=dt;return;}
+    if(c.castPause>0){c.castPause-=dt;return;}
+    const foes=alive(c.side==="me"?"foe":"me");
+    if(!foes.length)return;
+    if(c.jump&&!c.leaped&&battle.t>.35){
+      c.leaped=true;
+      const back=foes.slice().sort((a,b)=>c.side==="me"?a.y-b.y:b.y-a.y)[0];
+      c.x=Math.max(.4,Math.min(3.6,back.x+(Math.random()<.5?-.55:.55)));
+      c.y=c.side==="me"?Math.max(.45,back.y-.75):Math.min(5.55,back.y+.75);
+      floater(c,"🗡️ 切后排！","skill");
+      return;
+    }
+    let target;
+    if(c.p.cls==="刺客")target=foes.slice().sort((a,b)=>c.side==="me"?a.y-b.y:b.y-a.y)[0];
+    else target=foes.slice().sort((a,b)=>dist(c,a)-dist(c,b))[0];
+    const d=dist(c,target);
+    c.cd-=dt;
+    if(d<=c.range){
+      if(c.cd<=0){
+        c.cd=1/c.spd;
+        if(c.range>1.5)projectile(c,target);
+        dealDamage(c,target,c.atk,false);
+        c.mana=Math.min(c.manaMax,c.mana+12*c.manaMul);
+        if(c.mana>=c.manaMax&&!c.dead)castSkill(c);
+      }
+    }else{
+      const speed=1.25*dt;
+      c.x+=(target.x-c.x)/d*speed;
+      c.y+=(target.y-c.y)/d*speed;
+      units.forEach(o=>{
+        if(o!==c&&!o.dead&&o.side===c.side){
+          const dd=dist(c,o);
+          if(dd<.62&&dd>0){c.x+=(c.x-o.x)/dd*.03;c.y+=(c.y-o.y)/dd*.03;}
+        }
+      });
+      c.x=Math.max(.35,Math.min(3.65,c.x));
+      c.y=Math.max(.4,Math.min(5.6,c.y));
+    }
+  });
+  if(!alive("me").length||!alive("foe").length||battle.t>36)battle.over=true;
+}
+function drawBattle(){
+  if(!battle)return;
+  battle.units.forEach(c=>{
+    if(!c.el)return;
+    c.el.style.left=(c.x/4*100)+"%";
+    c.el.style.top=(c.y/6*100)+"%";
+    const bars=c.el.querySelectorAll(".bar i");
+    bars[0].style.width=Math.min(100,c.shield/c.maxHp*100)+"%";
+    bars[0].parentElement.style.display=c.shield>1?"block":"none";
+    bars[1].style.width=Math.max(0,c.hp/c.maxHp*100)+"%";
+    bars[2].style.width=Math.min(100,c.mana/c.manaMax*100)+"%";
+  });
+}
+function finishBattle(){
+  clearInterval(battle.timer);
+  const myAlive=alive("me"),foeAlive=alive("foe");
+  let outcome="draw";
+  if(myAlive.length&&!foeAlive.length)outcome="win";
+  else if(foeAlive.length&&!myAlive.length)outcome="lose";
+  else{
+    const myHp=myAlive.reduce((s,c)=>s+c.hp/c.maxHp,0);
+    const foeHp=foeAlive.reduce((s,c)=>s+c.hp/c.maxHp,0);
+    if(myHp>foeHp+.01)outcome="win"; else if(foeHp>myHp+.01)outcome="lose";
+  }
+  const survivors=outcome==="win"?myAlive.length:outcome==="lose"?foeAlive.length:0;
+  const dmg=outcome==="draw"?2:2+survivors+Math.floor((G.round-1)/5);
+  if(outcome==="win"){G.foeHp-=dmg;G.wins++;G.streak=G.streak>0?G.streak+1:1;
+    G.ai.streak=G.ai.streak<0?G.ai.streak-1:-1;}
+  else if(outcome==="lose"){G.hp-=dmg;G.losses++;G.streak=G.streak<0?G.streak-1:-1;
+    G.ai.streak=G.ai.streak>0?G.ai.streak+1:1;}
+  else{G.hp-=dmg;G.foeHp-=dmg;G.streak=0;G.ai.streak=0;}
+  G.bestStreak=Math.max(G.bestStreak,G.streak);
+  const mvp=battle.units.filter(c=>c.side==="me").sort((a,b)=>b.dmgDealt-a.dmgDealt)[0];
+  /* 收入 */
+  const interest=Math.min(5,Math.floor(G.gold/10));
+  const streakBonus=Math.abs(G.streak)>=4?3:Math.abs(G.streak)===3?2:Math.abs(G.streak)===2?1:0;
+  const winBonus=outcome==="win"?1:0;
+  const income=5+interest+streakBonus+winBonus;
+  G.pendingResult={outcome:outcome,dmg:dmg,survivors:survivors,mvp:mvp,
+    income:{base:5,interest:interest,streak:streakBonus,win:winBonus,total:income}};
+  G.phase="result";
+  renderStats();
+  setTimeout(()=>{
+    $("arenaWrap").classList.remove("battling");
+    if(G.hp<=0||G.foeHp<=0){gameOver();return;}
+    showResult();
+  },1100);
+  if(outcome==="win"){say(G.streak>=3?pick(LINES.streakWin):pick(LINES.winRound));beep([523,659,784]);}
+  else if(outcome==="lose"){say(G.streak<=-3?pick(LINES.streakLose):pick(LINES.loseRound));beep([392,330,262]);}
+  else say(pick(LINES.draw));
+}
+function showResult(){
+  const r=G.pendingResult;
+  const title=$("resultTitle");
+  title.className=r.outcome;
+  title.textContent=r.outcome==="win"?"🎉 这回合你赢了":r.outcome==="lose"?"😤 这回合小满赢了":"🤝 平局";
+  $("resultDesc").textContent=
+    (r.outcome==="win"?"小满被打掉 "+r.dmg+" 点血（存活 "+r.survivors+" 只）。":
+     r.outcome==="lose"?"你被打掉 "+r.dmg+" 点血（小满存活 "+r.survivors+" 只）。":
+     "双方各掉 "+r.dmg+" 点血。")+
+    (r.mvp?" 本队 MVP："+r.mvp.p.emoji+r.mvp.p.name+"，打出 "+Math.round(r.mvp.dmgDealt)+" 伤害。":"");
+  const inc=r.income;
+  $("incomeBox").innerHTML=
+    '<div class="incomeLine"><span>基础收入</span><b>+🪙'+inc.base+"</b></div>"+
+    '<div class="incomeLine"><span>利息（每 10 金币 +1）</span><b>+🪙'+inc.interest+"</b></div>"+
+    '<div class="incomeLine"><span>'+(G.streak>=0?"连胜":"连败")+"奖励</span><b>+🪙"+inc.streak+"</b></div>"+
+    (inc.win?'<div class="incomeLine"><span>胜利奖励</span><b>+🪙1</b></div>':"")+
+    '<div class="incomeLine"><span>经验</span><b>+2</b></div>';
+  $("resultOverlay").classList.add("show");
+}
+function nextRound(){
+  const r=G.pendingResult;
+  G.gold+=r.income.total;
+  gainXp(2);
+  /* 小满同样领收入：基础 + 利息 + 连胜连败 + 胜场（地狱档每回合额外 +1） */
+  const ai=G.ai;
+  const aiInterest=Math.min(5,Math.floor(ai.gold/10));
+  const aiStreakBonus=Math.abs(ai.streak)>=4?3:Math.abs(ai.streak)===3?2:Math.abs(ai.streak)===2?1:0;
+  ai.gold+=5+aiInterest+aiStreakBonus+(r.outcome==="lose"?1:0)+DIFF[G.diff].incomeBonus;
+  aiGainXp(2);
+  G.round++;
+  if(!G.locked)rollShop();
+  aiPrep(false,aiInterest>=3?pick(LINES.aiInterest):"");
+  G.phase="prep"; G.pendingResult=null;
+  $("resultOverlay").classList.remove("show");
+  if(G.foeHp<=6)say(pick(LINES.lowMe));
+  else if(G.hp<=6)say(pick(LINES.lowYou));
+  else if(ai.note)say(ai.note);
+  else if(G.gold>=40)say(pick(LINES.rich));
+  else if(Math.random()<.55)say(pick(LINES.taunt));
+  renderAll();
+}
+function gameOver(){
+  G.phase="over";
+  const won=G.foeHp<=0&&G.hp>0;
+  const draw=G.foeHp<=0&&G.hp<=0;
+  $("overEmoji").textContent=draw?"🤝":won?"🏆":"🌙";
+  $("overTitle").textContent=draw?"同归于尽！":won?"你赢啦，棋王 Kris！":"小满赢啦";
+  $("overLine").textContent=draw?"最后一回合一起倒下，这局算平手。":pick(won?LINES.winGame:LINES.loseGame);
+  $("ovRounds").textContent=G.round;
+  $("ovWins").textContent=G.wins;
+  $("ovStreak").textContent=G.bestStreak;
+  $("ovStars").textContent=G.threeStars;
+  $("overOverlay").classList.add("show");
+  beep(won?[523,659,784,1046]:[392,330,262,196],.12);
+  renderAll();
+}
+
+/* ================= 图鉴 ================= */
+function buildCodex(){
+  let html="<h3>羁绊</h3>";
+  Object.keys(TRAITS).forEach(n=>{
+    const t=TRAITS[n];
+    html+='<div class="codexRow"><span class="em">'+(FACTION_ICON[n]||CLASS_ICON[n])+'</span><span><b>'+n+
+      "</b>（"+t.tiers.join("/")+" 只）<br><span class='dim'>"+t.desc.join("；")+"</span></span></div>";
+  });
+  for(let cost=1;cost<=5;cost++){
+    html+="<h3>"+cost+" 费棋子</h3>";
+    PIECES.filter(p=>p.cost===cost).forEach(p=>{
+      html+='<div class="codexRow"><span class="em">'+p.emoji+'</span><span><b>'+p.name+"</b> "+
+        FACTION_ICON[p.faction]+p.faction+" · "+CLASS_ICON[p.cls]+p.cls+
+        "<br><span class='dim'>生命 "+p.hp+" 攻击 "+p.atk+" · 【"+p.skill.name+"】"+skillDesc(p)+"</span></span></div>";
+    });
+  }
+  html+="<h3>运营小抄</h3><p style='text-align:left'>每回合基础收入 5 金币；持有金币每满 10 枚 +1 利息（上限 5）；2/3/4 连胜或连败分别 +1/+2/+3；赢一回合 +1。每回合 +2 经验，4 金币可买 4 经验升级人口。商店出率随等级提高，等级越高越容易刷到高费棋子。三只同名同星自动合成升星，属性约 ×1.8。</p>"+
+    "<h3>小满的运营</h3><p style='text-align:left'>小满和你一样有金币、等级和备战席：她会存钱吃利息、凑羁绊、追升星、抢升级人口，还会看你的阵容针对选牌和站位（你上刺客她就缩角护后排，你法师多她就散开防范围技能）。她的等级和金币显示在右上角。难度越高她犯错越少、针对越狠；地狱档每回合额外 +1 金币。想赢就别乱刷新：吃利息、升人口、该转阵容时果断转。</p>";
+  $("codexList").innerHTML=html;
+}
+
+/* ================= 事件 ================= */
+document.addEventListener("click",e=>{
+  const shopBtn=e.target.closest("[data-shop]");
+  const benchBtn=e.target.closest("[data-bench]");
+  const boardBtn=e.target.closest("[data-board]");
+  if(shopBtn)buyPiece(+shopBtn.dataset.shop);
+  else if(benchBtn)clickBench(+benchBtn.dataset.bench);
+  else if(boardBtn)clickBoard(+boardBtn.dataset.board);
+});
+$("refreshBtn").onclick=()=>{
+  if(G.phase!=="prep"||G.gold<2)return;
+  G.gold-=2;G.locked=false;rollShop();beep([600]);renderAll();
+};
+$("xpBtn").onclick=()=>{
+  if(G.phase!=="prep"||G.gold<4||G.level>=8)return;
+  G.gold-=4;gainXp(4);beep([700]);renderAll();
+};
+$("lockBtn").onclick=()=>{
+  if(G.phase!=="prep")return;
+  G.locked=!G.locked;
+  toast(G.locked?"商店已锁定，下回合保留":"商店已解锁");
+  renderControls();
+};
+$("deployBtn").onclick=autoDeploy;
+$("fightBtn").onclick=startBattle;
+$("speedBtn").onclick=()=>{
+  G.battleSpeed=G.battleSpeed===1?2:1;
+  $("speedBtn").textContent=G.battleSpeed===1?"2 倍速":"1 倍速";
+};
+$("nextBtn").onclick=nextRound;
+$("codexBtn").onclick=()=>$("codexOverlay").classList.add("show");
+$("codexClose").onclick=()=>$("codexOverlay").classList.remove("show");
+$("soundBtn").onclick=()=>{
+  soundOn=!soundOn;
+  $("soundBtn").textContent=soundOn?"声音开":"声音关";
+  if(soundOn)beep([740]);
+};
+$("restartBtn").onclick=()=>{
+  if(!G||G.phase==="battle")return;
+  if(!G.restartArm){G.restartArm=true;$("restartBtn").textContent="确认重开？";
+    setTimeout(()=>{if(G){G.restartArm=false;$("restartBtn").textContent="重开";}},2600);return;}
+  $("restartBtn").textContent="重开";
+  $("overOverlay").classList.remove("show");
+  $("resultOverlay").classList.remove("show");
+  newGame(G.diff);
+};
+document.querySelectorAll(".diff").forEach(b=>{
+  b.onclick=()=>{
+    $("startOverlay").classList.remove("show");
+    $("overOverlay").classList.remove("show");
+    newGame(b.dataset.diff);
+    beep([523,659,784]);
+  };
+});
+$("againBtn").onclick=()=>{$("overOverlay").classList.remove("show");newGame(G.diff);};
+$("changeDiffBtn").onclick=()=>{$("overOverlay").classList.remove("show");$("startOverlay").classList.add("show");};
+
+/* 初始：先按正常难度摆好棋盘，开始界面盖在上面 */
+buildCodex();
+newGame("normal");
+</script>
+</body>
+</html>
