@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>收纳小达人</title>
+<style>
+  :root{
+    --bg:#e6f2ec; --card:#ffffff; --ink:#2b3a34; --sub:#71837a;
+    --line:#d7e6dd; --accent:#2a9d8f; --coral:#ff7a59; --gold:#ffb703;
+    --chip:#ffffff; --tray:#fdf6ec; --shadow:0 10px 28px rgba(43,80,66,.13);
+    --scene1:#fde8d7; --scene2:#fbd9b8; --scene-accent:#e8875a;
+    --tidy:0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#131e1a; --card:#1e2c26; --ink:#e8f2ec; --sub:#9db4a8;
+      --line:#2e4239; --chip:#24362f; --tray:#2a2c22;
+      --shadow:0 10px 28px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(560px 380px at 85% -60px, rgba(42,157,143,.16), transparent 65%),
+      radial-gradient(480px 340px at -80px 105%, rgba(255,122,89,.13), transparent 65%),
+      var(--bg);
+    color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    user-select:none; -webkit-user-select:none;
+  }
+  button{font:inherit; cursor:pointer; min-height:2.25rem;}
+  .app{
+    max-width:560px; margin:0 auto; height:100dvh;
+    display:flex; flex-direction:column; gap:9px;
+    padding:12px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  @media (max-height:520px){ .app{height:auto; min-height:100dvh;} }
+
+  /* ---------- header ---------- */
+  .top{display:flex; align-items:center; gap:10px;}
+  .titlebox{flex:1; min-width:0;}
+  .titlebox h1{margin:0; font-size:20px; font-weight:800; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .titlebox p{margin:1px 0 0; font-size:12.5px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .timer{
+    display:flex; align-items:center; gap:5px; font-variant-numeric:tabular-nums;
+    background:var(--card); border:1.5px solid var(--line); border-radius:999px;
+    padding:6px 12px; font-weight:700; font-size:15px; box-shadow:var(--shadow);
+  }
+  .timer.urgent{color:#d64545; border-color:#f3b8b8; animation:pulse 1s infinite;}
+  @keyframes pulse{50%{transform:scale(1.06);}}
+  .iconbtn{
+    width:38px; height:38px; border-radius:50%; border:1.5px solid var(--line);
+    background:var(--card); font-size:17px; display:grid; place-items:center; box-shadow:var(--shadow); padding:0;
+  }
+
+  /* ---------- level chips ---------- */
+  .chips{display:flex; gap:7px;}
+  .chip{
+    flex:1; border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
+    border-radius:14px; padding:5px 2px 4px; display:flex; flex-direction:column; align-items:center; gap:0;
+    font-size:11px; font-weight:700; line-height:1.25; transition:transform .15s, border-color .15s, background .15s;
+  }
+  .chip .ci{font-size:17px; line-height:1.15;}
+  .chip:active{transform:scale(.94);}
+  .chip.on{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--card)); color:var(--accent);}
+  .chip.locked{opacity:.45; cursor:not-allowed;}
+  .chip .stars{font-size:8.5px; color:var(--gold); letter-spacing:1px; height:10px;}
+
+  /* ---------- progress ---------- */
+  .progress-row{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--sub); font-weight:600;}
+  .bar{flex:1; height:11px; border-radius:999px; background:var(--line); overflow:hidden;}
+  .bar > i{
+    display:block; height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg, var(--accent), #57c785, var(--gold));
+    transition:width .45s cubic-bezier(.34,1.4,.64,1);
+  }
+  .progress-row b{color:var(--ink); font-variant-numeric:tabular-nums;}
+
+  /* ---------- scene ---------- */
+  .scene{
+    position:relative; flex:1 1 240px; min-height:196px; border-radius:24px; overflow:hidden;
+    background:linear-gradient(165deg, var(--scene1), var(--scene2));
+    box-shadow:var(--shadow), inset 0 0 0 2px rgba(255,255,255,.55);
+    padding:34px 12px 12px;
+    filter:saturate(calc(.82 + var(--tidy)*.38)) brightness(calc(.985 + var(--tidy)*.045));
+    transition:filter .6s;
+  }
+  .scene-tag{
+    position:absolute; top:9px; left:14px; font-size:12px; font-weight:800; letter-spacing:.06em;
+    color:rgba(70,50,35,.62); display:flex; align-items:center; gap:6px;
+  }
+  .scene-tag .dot{width:8px;height:8px;border-radius:50%;background:var(--scene-accent);}
+  .mess{position:absolute; font-size:19px; opacity:calc(.5 * (1 - var(--tidy))); transition:opacity .6s; pointer-events:none; filter:grayscale(.3);}
+  .slots{display:grid; gap:9px; height:100%;}
+  .slot{
+    position:relative; border:2px dashed rgba(110,80,55,.38); border-radius:16px;
+    background:rgba(255,255,255,.42);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    padding:4px 2px 15px; min-height:0; outline:none;
+    transition:border-color .2s, background .2s, transform .2s;
+  }
+  .slot .ghost{font-size:clamp(32px,9vw,46px); line-height:1.1; opacity:.30; filter:grayscale(.75);}
+  .slot .ghost.hidden-ghost{opacity:.13; font-size:22px;}
+  .slot .slabel{
+    position:absolute; left:2px; right:2px; bottom:4px; text-align:center;
+    font-size:10.5px; font-weight:700; color:rgba(80,58,40,.72);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .slot.filled{border-style:solid; border-color:rgba(255,255,255,.9); background:rgba(255,255,255,.78);}
+  .slot.filled .slabel{color:var(--accent);}
+  .slot.hot{border-color:var(--accent); background:rgba(255,255,255,.85); transform:scale(1.045);}
+  .slot.hinting{animation:hintPulse .55s ease-in-out 3; border-color:var(--gold);}
+  @keyframes hintPulse{50%{transform:scale(1.07); background:rgba(255,240,200,.95);}}
+  .slot.shake{animation:shake .4s;}
+  @keyframes shake{20%{transform:translateX(-4px);}45%{transform:translateX(4px);}70%{transform:translateX(-3px);}90%{transform:translateX(2px);}}
+  .placed-item{display:flex; flex-direction:column; align-items:center; gap:0; animation:pop .38s cubic-bezier(.34,1.8,.64,1);}
+  .placed-item .pe{font-size:clamp(36px,10vw,50px); line-height:1.12; filter:drop-shadow(0 3px 4px rgba(90,60,30,.25));}
+  .placed-item .pn{font-size:12px; font-weight:700; color:#5b4632;}
+  @keyframes pop{0%{transform:scale(.55);}60%{transform:scale(1.16);}100%{transform:scale(1);}}
+  .spark{position:absolute; pointer-events:none; font-size:15px; z-index:6;}
+
+  /* ---------- tray ---------- */
+  .tray{
+    background:var(--tray); border:1.5px dashed color-mix(in srgb, var(--coral) 45%, transparent);
+    border-radius:20px; padding:8px 10px 10px; box-shadow:var(--shadow);
+  }
+  .tray-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .tray-head b{font-size:13px;}
+  .tray-head span{font-size:11.5px; color:var(--sub);}
+  .pile{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; min-height:62px; align-content:center;}
+  .pile-empty{font-size:13px; color:var(--sub); font-weight:600; padding:16px 0;}
+  .item{
+    width:62px; height:62px; border-radius:16px; background:var(--card);
+    border:1.5px solid var(--line); box-shadow:0 4px 10px rgba(60,70,60,.12);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+    cursor:grab; touch-action:none; outline:none; position:relative;
+    transition:box-shadow .15s, border-color .15s;
+  }
+  .item .ie{font-size:29px; line-height:1.12; pointer-events:none;}
+  .item .in{font-size:10.5px; font-weight:700; color:var(--sub); pointer-events:none;}
+  .item.selected{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent), 0 8px 16px rgba(60,70,60,.18); transform:translateY(-4px) scale(1.05) !important;}
+  .item.hinting{animation:hintPulse .55s ease-in-out 3; border-color:var(--gold);}
+  .item.dragging{cursor:grabbing; box-shadow:0 18px 34px rgba(50,60,50,.32); border-color:var(--accent); margin:0;}
+  .placeholder{width:62px; height:62px; border-radius:16px; border:1.5px dashed var(--line); opacity:.55;}
+
+  /* ---------- actions ---------- */
+  .actions{display:flex; gap:9px;}
+  .btn{
+    flex:1; border-radius:16px; border:1.5px solid var(--line); background:var(--card);
+    color:var(--ink); font-weight:800; font-size:14.5px; padding:10px 6px; box-shadow:var(--shadow);
+    transition:transform .13s;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn.primary{background:linear-gradient(135deg, var(--accent), #57c785); color:#fff; border-color:transparent;}
+  .btn:disabled{opacity:.42; cursor:not-allowed;}
+  .btn .cnt{font-size:11px; opacity:.75; font-weight:700;}
+
+  .toast{
+    position:fixed; left:50%; top:16%; transform:translate(-50%,-8px); z-index:80;
+    background:rgba(38,52,46,.92); color:#fff; font-size:14px; font-weight:700;
+    padding:9px 18px; border-radius:999px; opacity:0; pointer-events:none; transition:all .25s;
+    max-width:88vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0);}
+
+  /* ---------- overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:90; display:none; place-items:center; padding:22px;
+    background:rgba(30,45,40,.45); backdrop-filter:blur(5px);
+  }
+  .overlay.show{display:grid;}
+  .card{
+    width:min(360px,100%); background:var(--card); border-radius:28px; padding:26px 24px 22px;
+    text-align:center; box-shadow:0 26px 60px rgba(0,0,0,.3);
+    animation:cardIn .45s cubic-bezier(.34,1.5,.64,1);
+    position:relative; overflow:hidden;
+  }
+  @keyframes cardIn{from{transform:translateY(34px) scale(.92); opacity:0;}}
+  .card .big{font-size:52px; line-height:1.1;}
+  .card h2{margin:6px 0 2px; font-size:23px; font-weight:900;}
+  .card p{margin:4px 0; color:var(--sub); font-size:13.5px; line-height:1.55;}
+  .stars-row{font-size:40px; letter-spacing:6px; margin:8px 0 2px; line-height:1.2;}
+  .stars-row .st{display:inline-block; color:#d9e2dc; transform:scale(.6); opacity:.5;}
+  .stars-row .st.lit{color:var(--gold); text-shadow:0 4px 14px rgba(255,183,3,.5); animation:starIn .5s cubic-bezier(.34,2,.64,1) both;}
+  @keyframes starIn{0%{transform:scale(0) rotate(-40deg); opacity:0;}100%{transform:scale(1) rotate(0); opacity:1;}}
+  .stat-row{display:flex; gap:9px; margin:14px 0 4px;}
+  .stat{flex:1; background:var(--bg); border-radius:15px; padding:9px 4px;}
+  .stat b{display:block; font-size:17px; font-variant-numeric:tabular-nums;}
+  .stat span{font-size:11px; color:var(--sub); font-weight:700;}
+  .card .actions{margin-top:16px;}
+  .confetti{position:absolute; top:-12px; width:9px; height:14px; border-radius:3px; pointer-events:none;}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; transition-duration:.01ms !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <div class="titlebox">
+      <h1 id="lvTitle">第 1 关 · 书桌小角落</h1>
+      <p id="lvSub">把散乱的桌面收拾得清清爽爽</p>
+    </div>
+    <div class="timer" id="timer" aria-label="用时">⏱ <span id="timerText">0:00</span></div>
+    <button class="iconbtn" id="soundBtn" aria-label="开关音效">🔊</button>
+  </div>
+
+  <nav class="chips" id="chips" aria-label="选择关卡"></nav>
+
+  <div class="progress-row">
+    <span>整洁度</span>
+    <div class="bar"><i id="barFill"></i></div>
+    <b id="progText">0/6</b>
+    <span id="mistakeText">失误 0</span>
+  </div>
+
+  <section class="scene" id="scene" aria-label="收纳区">
+    <div class="scene-tag"><span class="dot"></span><span id="sceneTag">整理前 · 乱糟糟</span></div>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <section class="tray" aria-label="待收纳物品">
+    <div class="tray-head"><b>🧺 待收纳</b><span id="trayHint">拖到对的位置，或点一下再点格子</span></div>
+    <div class="pile" id="pile"></div>
+  </section>
+
+  <div class="actions">
+    <button class="btn" id="restartBtn">↺ 重新整理</button>
+    <button class="btn" id="hintBtn">💡 提示一下 <span class="cnt" id="hintCnt"></span></button>
+    <button class="btn primary" id="nextBtn" disabled>下一关 →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="card" id="overlayCard"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= 关卡数据 =================
+   每件物品: e=emoji, n=名字, s=它该去的格子名 */
+var LEVELS = [
+  { name:"书桌小角落", short:"书桌", icon:"🖥️", sub:"把散乱的桌面收拾得清清爽爽", cols:3, par:45, limit:0, ghost:true,
+    c1:"#fde8d7", c2:"#f6cf9f", acc:"#e8875a", tag:"书桌 · 整理前乱糟糟",
+    items:[
+      {e:"📚",n:"书本",s:"书架上层"},{e:"✏️",n:"铅笔",s:"笔筒里"},{e:"💡",n:"台灯",s:"桌角"},
+      {e:"☕",n:"咖啡",s:"杯垫上"},{e:"🎧",n:"耳机",s:"挂钩上"},{e:"🪴",n:"绿植",s:"窗台边"}
+    ]},
+  { name:"冰箱大整理", short:"冰箱", icon:"🧊", sub:"食材各回各层，找起来不费劲", cols:4, par:70, limit:0, ghost:true,
+    c1:"#dff2fb", c2:"#b7e0f2", acc:"#4a9ec4", tag:"冰箱 · 整理前乱糟糟",
+    items:[
+      {e:"🥛",n:"牛奶",s:"乳品层"},{e:"🧀",n:"奶酪",s:"乳品层 · 右"},{e:"🥚",n:"鸡蛋",s:"蛋格"},
+      {e:"🧃",n:"果汁",s:"饮料层"},{e:"🍎",n:"苹果",s:"果蔬盒 · 左"},{e:"🥬",n:"生菜",s:"果蔬盒 · 右"},
+      {e:"🍰",n:"蛋糕",s:"甜品层"},{e:"🍗",n:"鸡腿",s:"冷冻层"}
+    ]},
+  { name:"厨房台面", short:"厨房", icon:"🍳", sub:"锅碗瓢盆，各就各位", cols:3, par:90, limit:0, ghost:true,
+    c1:"#e4f2dc", c2:"#c2e2ae", acc:"#6aa84f", tag:"厨房 · 整理前乱糟糟",
+    items:[
+      {e:"🍳",n:"平底锅",s:"灶台上"},{e:"🔪",n:"菜刀",s:"刀架"},{e:"🥄",n:"勺子",s:"餐具筒"},
+      {e:"🍽️",n:"盘子",s:"碗碟架"},{e:"🫖",n:"茶壶",s:"茶盘上"},{e:"🧂",n:"盐罐",s:"调料架"},
+      {e:"🍞",n:"面包",s:"面包盒"},{e:"🥫",n:"罐头",s:"储物柜"},{e:"🧽",n:"海绵",s:"水槽边"}
+    ]},
+  { name:"衣柜换季", short:"衣柜", icon:"👗", sub:"没有影子提示了，看标签找位置", cols:5, par:110, limit:0, ghost:false,
+    c1:"#f3e4f7", c2:"#e2c6ee", acc:"#9b6bc4", tag:"衣柜 · 整理前乱糟糟",
+    items:[
+      {e:"👕",n:"T恤",s:"叠放区 · 左"},{e:"👔",n:"衬衫",s:"挂衣区 · 左"},{e:"👗",n:"裙子",s:"挂衣区 · 中"},
+      {e:"🧥",n:"外套",s:"挂衣区 · 右"},{e:"👖",n:"裤子",s:"叠放区 · 右"},{e:"🧦",n:"袜子",s:"抽屉 · 左"},
+      {e:"🧣",n:"围巾",s:"抽屉 · 右"},{e:"🧢",n:"帽子",s:"顶层架"},{e:"👜",n:"包包",s:"包包格"},
+      {e:"👟",n:"鞋子",s:"鞋架层"}
+    ]},
+  { name:"化妆台", short:"化妆台", icon:"💄", sub:"小东西最多的一关，慢慢来", cols:4, par:140, limit:0, ghost:false,
+    c1:"#fde4e4", c2:"#f7c3cd", acc:"#d96a85", tag:"化妆台 · 整理前乱糟糟",
+    items:[
+      {e:"💄",n:"口红",s:"口红架"},{e:"🪞",n:"镜子",s:"台面中央"},{e:"🧴",n:"乳液",s:"护肤区 · 左"},
+      {e:"🌸",n:"香水",s:"香水托盘"},{e:"💅",n:"指甲油",s:"美甲盒"},{e:"🪮",n:"梳子",s:"梳妆抽屉"},
+      {e:"🎀",n:"发夹",s:"饰品盒 · 左"},{e:"💍",n:"戒指",s:"饰品盒 · 右"},{e:"👓",n:"眼镜",s:"眼镜盒"},
+      {e:"⌚",n:"手表",s:"手表座"},{e:"🕯️",n:"香薰",s:"台面一角"},{e:"🌷",n:"花瓶",s:"台面另一角"}
+    ]},
+  { name:"行李箱挑战", short:"行李箱", icon:"🧳", sub:"限时 75 秒！出发前把行李装好", cols:4, par:60, limit:75, ghost:false,
+    c1:"#d9f0ee", c2:"#a9dcd6", acc:"#2a9d8f", tag:"行李箱 · 限时挑战",
+    items:[
+      {e:"📷",n:"相机",s:"防震隔层"},{e:"🕶️",n:"墨镜",s:"眼镜仓"},{e:"🩱",n:"泳衣",s:"衣物区 · 左"},
+      {e:"👟",n:"运动鞋",s:"鞋袋"},{e:"🧴",n:"防晒霜",s:"洗漱包 · 左"},{e:"🪥",n:"牙刷",s:"洗漱包 · 右"},
+      {e:"📖",n:"书",s:"侧边网兜"},{e:"🎧",n:"耳机",s:"电子包 · 左"},{e:"🔋",n:"充电宝",s:"电子包 · 右"},
+      {e:"🧢",n:"帽子",s:"衣物区 · 右"},{e:"💊",n:"药品",s:"应急小包"},{e:"☂️",n:"雨伞",s:"箱盖绑带"}
+    ]}
+];
+var PRAISE = ["就是这里 ✨","放对啦！","整整齐齐 +1","好治愈～","完美归位","收纳小达人！"];
+var MESS = ["🧦","📄","🍬","🧻","🔖"];
+
+/* ================= 状态 ================= */
+var $ = function(id){ return document.getElementById(id); };
+var app=$("app"), sceneEl=$("scene"), slotsEl=$("slots"), pileEl=$("pile"), chipsEl=$("chips");
+var levelIdx = 0, unlocked = 0, bestStars = LEVELS.map(function(){return 0;});
+var placed = 0, mistakes = 0, hints = 0, playing = false, finished = false;
+var startAt = 0, elapsed = 0, timerInt = null, selected = null, soundOn = true;
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function fmt(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+/* ================= 音效 (WebAudio 合成) ================= */
+var AC = null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, t0, dur, type, vol){
+  if(!soundOn) return; var ctx = ac(); if(!ctx) return;
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type||"sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, ctx.currentTime+t0);
+  g.gain.linearRampToValueAtTime(vol||0.16, ctx.currentTime+t0+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+t0+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(ctx.currentTime+t0); o.stop(ctx.currentTime+t0+dur+0.05);
+}
+function sndPlace(n){ var base=[523,587,659,784,880,1047][Math.min(n,5)]; tone(base,0,.28,"sine",.18); tone(base*1.5,.07,.32,"sine",.12); }
+function sndWrong(){ tone(196,0,.22,"triangle",.14); tone(165,.09,.26,"triangle",.12); }
+function sndPick(){ tone(880,0,.09,"sine",.06); }
+function sndWin(){ [523,659,784,1047,1319].forEach(function(f,i){ tone(f,i*.11,.5,"sine",.16); }); }
+function sndFail(){ [392,330,262].forEach(function(f,i){ tone(f,i*.16,.4,"triangle",.14); }); }
+
+/* ================= 关卡渲染 ================= */
+function renderChips(){
+  chipsEl.innerHTML = "";
+  LEVELS.forEach(function(lv,i){
+    var b = document.createElement("button");
+    b.className = "chip" + (i===levelIdx?" on":"") + (i>unlocked?" locked":"");
+    var st = bestStars[i] ? "★".repeat(bestStars[i]) : (i>unlocked ? "🔒" : "·");
+    b.innerHTML = '<span class="ci">'+lv.icon+'</span><span>'+(i+1)+' '+lv.short+'</span><span class="stars">'+st+'</span>';
+    b.setAttribute("aria-label", "第"+(i+1)+"关 "+lv.name+(i>unlocked?"（未解锁）":""));
+    b.addEventListener("click", function(){
+      if(i>unlocked){ toast("🔒 先通关前面的关卡解锁"); sndWrong(); return; }
+      if(i!==levelIdx) loadLevel(i);
+    });
+    chipsEl.appendChild(b);
+  });
+}
+
+function loadLevel(i){
+  levelIdx = i;
+  var lv = LEVELS[i];
+  placed = 0; mistakes = 0; hints = 0; elapsed = 0; finished = false; playing = true; selected = null;
+  app.style.setProperty("--scene1", lv.c1);
+  app.style.setProperty("--scene2", lv.c2);
+  app.style.setProperty("--scene-accent", lv.acc);
+  sceneEl.style.setProperty("--tidy", 0);
+  $("lvTitle").textContent = "第 "+(i+1)+" 关 · "+lv.name;
+  $("lvSub").textContent = lv.sub;
+  $("sceneTag").textContent = lv.tag;
+  $("nextBtn").disabled = true;
+  $("nextBtn").textContent = i===LEVELS.length-1 ? "🏆 已是最后一关" : "下一关 →";
+  hideOverlay();
+  renderChips();
+
+  /* 散乱小装饰(整理后淡出) */
+  sceneEl.querySelectorAll(".mess").forEach(function(m){ m.remove(); });
+  shuffle(MESS).slice(0,4).forEach(function(e,k){
+    var m=document.createElement("span"); m.className="mess"; m.textContent=e;
+    m.style.left=(6+k*24+Math.random()*8)+"%"; m.style.top=(k%2? 4:88)+"%";
+    m.style.transform="rotate("+(Math.random()*70-35)+"deg)";
+    sceneEl.appendChild(m);
+  });
+
+  /* 格子 */
+  slotsEl.innerHTML = "";
+  slotsEl.style.gridTemplateColumns = "repeat("+lv.cols+",1fr)";
+  lv.items.forEach(function(it,idx){
+    var s = document.createElement("div");
+    s.className="slot"; s.dataset.idx=idx; s.tabIndex=0;
+    s.setAttribute("role","button");
+    s.setAttribute("aria-label","格子："+it.s);
+    s.innerHTML = '<span class="ghost'+(lv.ghost?"":" hidden-ghost")+'">'+(lv.ghost?it.e:"？")+'</span>'+
+                  '<span class="slabel">'+it.s+'</span>';
+    s.addEventListener("click", function(){ onSlotTap(s); });
+    s.addEventListener("keydown", function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); onSlotTap(s);} });
+    slotsEl.appendChild(s);
+  });
+
+  /* 待收纳堆(打乱 + 随机倾斜,营造乱糟糟) */
+  pileEl.innerHTML = "";
+  var order = shuffle(lv.items.map(function(_,k){return k;}));
+  if(order.every(function(v,k){return v===k;})) order.reverse();
+  order.forEach(function(idx){
+    var it = lv.items[idx];
+    var el = document.createElement("div");
+    el.className="item"; el.dataset.idx=idx; el.tabIndex=0;
+    el.setAttribute("role","button");
+    el.setAttribute("aria-label", it.n+"，拖到正确位置");
+    el.style.transform = "rotate("+(Math.random()*14-7).toFixed(1)+"deg)";
+    el.innerHTML = '<span class="ie">'+it.e+'</span><span class="in">'+it.n+'</span>';
+    attachDrag(el);
+    el.addEventListener("keydown", function(ev){
+      if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); toggleSelect(el); }
+    });
+    pileEl.appendChild(el);
+  });
+
+  updateHud();
+  startTimer();
+}
+
+function updateHud(){
+  var lv = LEVELS[levelIdx], total = lv.items.length;
+  if(timerInt && playing){ elapsed=(Date.now()-startAt)/1000;
+    $("timerText").textContent = fmt(lv.limit ? lv.limit-elapsed : elapsed); }
+  $("barFill").style.width = (placed/total*100)+"%";
+  $("progText").textContent = placed+"/"+total;
+  $("mistakeText").textContent = "失误 "+mistakes;
+  $("hintCnt").textContent = hints? "×"+hints : "";
+  sceneEl.style.setProperty("--tidy", placed/total);
+  if(placed===total) $("sceneTag").textContent = "整理后 · 整整齐齐 ✨";
+  else if(placed>0) $("sceneTag").textContent = "整理中 · 越来越整齐了";
+}
+
+/* ================= 计时 ================= */
+function startTimer(){
+  stopTimer(); startAt = Date.now(); elapsed = 0; tickTimer();
+  timerInt = setInterval(tickTimer, 200);
+}
+function stopTimer(){ if(timerInt){ clearInterval(timerInt); timerInt=null; } }
+function tickTimer(){
+  if(!playing) return;
+  elapsed = (Date.now()-startAt)/1000;
+  var lv = LEVELS[levelIdx], t = $("timer");
+  if(lv.limit){
+    var left = lv.limit - elapsed;
+    $("timerText").textContent = fmt(left);
+    t.classList.toggle("urgent", left<=15);
+    if(left<=0){ onTimeUp(); }
+  } else {
+    $("timerText").textContent = fmt(elapsed);
+    t.classList.remove("urgent");
+  }
+}
+
+/* ================= 拖拽 ================= */
+function attachDrag(el){
+  el.addEventListener("pointerdown", function(ev){
+    if(!playing || finished) return;
+    ev.preventDefault(); ac();
+    var rect = el.getBoundingClientRect();
+    var ph = document.createElement("div"); ph.className="placeholder";
+    el.parentNode.insertBefore(ph, el);
+    el.classList.add("dragging"); el.classList.remove("selected");
+    if(selected===el) selected=null;
+    el.style.position="fixed"; el.style.left=rect.left+"px"; el.style.top=rect.top+"px";
+    el.style.width=rect.width+"px"; el.style.height=rect.height+"px";
+    el.style.zIndex=60; el.style.transform="rotate(0deg) scale(1.1)";
+    document.body.appendChild(el);
+    var dx = ev.clientX-rect.left, dy = ev.clientY-rect.top;
+    var moved = 0, hotSlot = null;
+    try{ el.setPointerCapture(ev.pointerId); }catch(e){}
+    sndPick();
+
+    function slotAt(x,y){
+      var best=null, bestD=1e9;
+      slotsEl.querySelectorAll(".slot").forEach(function(s){
+        var r=s.getBoundingClientRect();
+        var cx=r.left+r.width/2, cy=r.top+r.height/2;
+        var d=Math.hypot(x-cx,y-cy);
+        var inside = x>=r.left-8 && x<=r.right+8 && y>=r.top-8 && y<=r.bottom+8;
+        if((inside||d<Math.max(r.width,r.height)*0.72) && d<bestD){ best=s; bestD=d; }
+      });
+      return best;
+    }
+    function onMove(e){
+      moved = Math.max(moved, Math.hypot(e.clientX-ev.clientX, e.clientY-ev.clientY));
+      el.style.left=(e.clientX-dx)+"px"; el.style.top=(e.clientY-dy)+"px";
+      var r=el.getBoundingClientRect();
+      var s=slotAt(r.left+r.width/2, r.top+r.height/2);
+      if(hotSlot && hotSlot!==s) hotSlot.classList.remove("hot");
+      hotSlot=s;
+      if(hotSlot && !hotSlot.classList.contains("filled")) hotSlot.classList.add("hot");
+    }
+    function cleanup(){
+      el.removeEventListener("pointermove",onMove);
+      el.removeEventListener("pointerup",onUp);
+      el.removeEventListener("pointercancel",onCancel);
+      if(hotSlot) hotSlot.classList.remove("hot");
+    }
+    function bounceBack(){
+      var pr=ph.getBoundingClientRect();
+      el.style.transition="left .38s cubic-bezier(.34,1.45,.64,1), top .38s cubic-bezier(.34,1.45,.64,1), transform .38s";
+      el.style.left=pr.left+"px"; el.style.top=pr.top+"px";
+      el.style.transform="rotate("+(Math.random()*10-5).toFixed(1)+"deg) scale(1)";
+      setTimeout(function(){
+        el.style.transition=""; el.style.position=""; el.style.left=""; el.style.top="";
+        el.style.width=""; el.style.height=""; el.style.zIndex="";
+        el.classList.remove("dragging");
+        ph.replaceWith(el);
+      }, reduced?10:390);
+    }
+    function onUp(e){
+      cleanup();
+      if(moved<9){ /* 轻点 = 选中 */
+        el.style.position=""; el.style.left=""; el.style.top=""; el.style.width=""; el.style.height="";
+        el.style.zIndex=""; el.style.transform=""; el.classList.remove("dragging");
+        ph.replaceWith(el);
+        toggleSelect(el);
+        return;
+      }
+      var r=el.getBoundingClientRect();
+      var s=slotAt(r.left+r.width/2, r.top+r.height/2);
+      if(s && +s.dataset.idx===+el.dataset.idx && !s.classList.contains("filled")){
+        ph.remove();
+        flyInto(el, s);
+      } else {
+        if(s){ /* 放到了错误的格子 */
+          mistakes++; updateHud(); sndWrong();
+          s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
+          toast(s.classList.contains("filled") ? "这里已经放好啦，换个位置" : "嗯…「"+LEVELS[levelIdx].items[+el.dataset.idx].n+"」不住这儿");
+        }
+        bounceBack();
+      }
+    }
+    function onCancel(){ cleanup(); bounceBack(); }
+    el.addEventListener("pointermove",onMove);
+    el.addEventListener("pointerup",onUp);
+    el.addEventListener("pointercancel",onCancel);
+  });
+}
+
+/* 点选模式 */
+function toggleSelect(el){
+  if(selected===el){ el.classList.remove("selected"); selected=null; return; }
+  if(selected) selected.classList.remove("selected");
+  selected=el; el.classList.add("selected"); sndPick();
+  toast("已选中「"+LEVELS[levelIdx].items[+el.dataset.idx].n+"」，点它该去的格子");
+}
+function onSlotTap(slot){
+  if(!playing || finished || !selected) return;
+  var el=selected;
+  if(+slot.dataset.idx===+el.dataset.idx && !slot.classList.contains("filled")){
+    selected=null; el.classList.remove("selected");
+    var rect=el.getBoundingClientRect();
+    var ph=document.createElement("div"); ph.className="placeholder";
+    el.parentNode.insertBefore(ph,el);
+    el.classList.add("dragging");
+    el.style.position="fixed"; el.style.left=rect.left+"px"; el.style.top=rect.top+"px";
+    el.style.width=rect.width+"px"; el.style.height=rect.height+"px"; el.style.zIndex=60;
+    document.body.appendChild(el);
+    ph.remove();
+    flyInto(el, slot);
+  } else {
+    mistakes++; updateHud(); sndWrong();
+    slot.classList.remove("shake"); void slot.offsetWidth; slot.classList.add("shake");
+    toast(slot.classList.contains("filled") ? "这里已经放好啦" : "不对哦，再想想「"+LEVELS[levelIdx].items[+el.dataset.idx].n+"」住哪儿");
+  }
+}
+
+/* 吸附进格子 */
+function flyInto(el, slot){
+  var sr=slot.getBoundingClientRect();
+  el.style.transition="left .3s cubic-bezier(.34,1.3,.64,1), top .3s cubic-bezier(.34,1.3,.64,1), transform .3s, width .3s, height .3s";
+  el.style.left=(sr.left+sr.width/2-31)+"px";
+  el.style.top=(sr.top+sr.height/2-36)+"px";
+  el.style.transform="rotate(0deg) scale(1.04)";
+  setTimeout(function(){
+    var it=LEVELS[levelIdx].items[+el.dataset.idx];
+    slot.classList.add("filled");
+    slot.innerHTML='<div class="placed-item"><span class="pe">'+it.e+'</span><span class="pn">'+it.n+'</span></div>'+
+                   '<span class="slabel">✓ '+it.s+'</span>';
+    el.remove();
+    placed++; updateHud();
+    sndPlace(placed);
+    burst(slot);
+    if(!pileEl.querySelector(".item")){
+      pileEl.innerHTML='<div class="pile-empty">🎉 全部收纳完毕，桌面干干净净！</div>';
+    }
+    if(placed>=LEVELS[levelIdx].items.length){
+      finished=true;
+      setTimeout(onWin, 650);
+    } else if(placed%3===0){
+      toast(PRAISE[Math.floor(Math.random()*PRAISE.length)]);
+    }
+  }, reduced?10:310);
+}
+
+/* 星星粒子 */
+function burst(slot){
+  if(reduced) return;
+  var sr=slot.getBoundingClientRect(), sc=sceneEl.getBoundingClientRect();
+  var cx=sr.left-sc.left+sr.width/2, cy=sr.top-sc.top+sr.height/2;
+  ["⭐","✨","💛","✦"].forEach(function(ch,i){
+    var p=document.createElement("span"); p.className="spark"; p.textContent=ch;
+    p.style.left=cx+"px"; p.style.top=cy+"px";
+    sceneEl.appendChild(p);
+    var ang=(i/4)*Math.PI*2+Math.random()*.6, dist=34+Math.random()*26;
+    p.animate([
+      {transform:"translate(-50%,-50%) scale(.5)", opacity:1},
+      {transform:"translate(calc(-50% + "+(Math.cos(ang)*dist)+"px), calc(-50% + "+(Math.sin(ang)*dist-16)+"px)) scale(1.25) rotate(40deg)", opacity:0}
+    ],{duration:620, easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=function(){ p.remove(); };
+  });
+}
+
+/* ================= 过关 / 失败 ================= */
+function calcStars(){
+  var lv=LEVELS[levelIdx], stars=3;
+  if(mistakes>=3) stars--;
+  if(mistakes>=6) stars--;
+  if(hints>=2) stars--;
+  if(elapsed>lv.par*1.9) stars--;
+  return Math.max(1,stars);
+}
+function onWin(){
+  elapsed=(Date.now()-startAt)/1000;
+  playing=false; stopTimer(); sndWin();
+  var stars=calcStars();
+  bestStars[levelIdx]=Math.max(bestStars[levelIdx],stars);
+  var isLast = levelIdx===LEVELS.length-1;
+  if(!isLast) unlocked=Math.max(unlocked, levelIdx+1);
+  $("nextBtn").disabled=isLast;
+  renderChips();
+  var title = isLast ? "🏆 全部通关！" : "🎉 收纳完成！";
+  var msg = isLast
+    ? "六个角落全部整整齐齐，你就是传说中的收纳小达人。"
+    : "「"+LEVELS[levelIdx].name+"」焕然一新"+(stars===3?"，完美三星！":"")+"下一关已解锁。";
+  showOverlay(
+    '<div class="big">'+LEVELS[levelIdx].icon+'</div>'+
+    '<h2>'+title+'</h2><p>'+msg+'</p>'+
+    '<div class="stars-row">'+[1,2,3].map(function(k){
+      return '<span class="st'+(k<=stars?" lit":"")+'" style="animation-delay:'+(0.25+k*0.28)+'s">★</span>';
+    }).join("")+'</div>'+
+    '<div class="stat-row">'+
+      '<div class="stat"><b>'+fmt(elapsed)+'</b><span>用时</span></div>'+
+      '<div class="stat"><b>'+mistakes+'</b><span>失误</span></div>'+
+      '<div class="stat"><b>'+hints+'</b><span>提示</span></div>'+
+    '</div>'+
+    '<div class="actions">'+
+      '<button class="btn" id="ovReplay">↺ 再玩一次</button>'+
+      (isLast
+        ? '<button class="btn primary" id="ovFirst">从头再来</button>'
+        : '<button class="btn primary" id="ovNext">下一关 →</button>')+
+    '</div>', true);
+  $("ovReplay").addEventListener("click",function(){ loadLevel(levelIdx); });
+  var nx=$("ovNext"); if(nx) nx.addEventListener("click",function(){ loadLevel(levelIdx+1); });
+  var fs=$("ovFirst"); if(fs) fs.addEventListener("click",function(){ loadLevel(0); });
+}
+function onTimeUp(){
+  if(finished) return;
+  finished=true; playing=false; stopTimer(); sndFail();
+  $("timerText").textContent="0:00";
+  showOverlay(
+    '<div class="big">🧳</div><h2>时间到啦</h2>'+
+    '<p>行李还差 '+(LEVELS[levelIdx].items.length-placed)+' 件没装好。<br>记住位置，再试一次会快很多！</p>'+
+    '<div class="stat-row">'+
+      '<div class="stat"><b>'+placed+'/'+LEVELS[levelIdx].items.length+'</b><span>已装好</span></div>'+
+      '<div class="stat"><b>'+mistakes+'</b><span>失误</span></div>'+
+    '</div>'+
+    '<div class="actions"><button class="btn primary" id="ovRetry">↺ 再试一次</button></div>', false);
+  $("ovRetry").addEventListener("click",function(){ loadLevel(levelIdx); });
+}
+function showOverlay(html, confetti){
+  var card=$("overlayCard");
+  card.innerHTML=html;
+  $("overlay").classList.add("show");
+  if(confetti && !reduced){
+    var colors=["#ff7a59","#ffb703","#2a9d8f","#57c785","#f7a8c4","#6ec1e4"];
+    for(var i=0;i<36;i++){
+      var c=document.createElement("span"); c.className="confetti";
+      c.style.left=Math.random()*100+"%";
+      c.style.background=colors[i%colors.length];
+      card.appendChild(c);
+      c.animate([
+        {transform:"translateY(0) rotate(0deg)", opacity:1},
+        {transform:"translateY("+(300+Math.random()*160)+"px) rotate("+(Math.random()*640-320)+"deg)", opacity:0}
+      ],{duration:1500+Math.random()*1100, delay:Math.random()*350, easing:"cubic-bezier(.2,.7,.4,1)"})
+      .onfinish=(function(el){return function(){el.remove();};})(c);
+    }
+  }
+}
+function hideOverlay(){ $("overlay").classList.remove("show"); }
+
+/* ================= 杂项控件 ================= */
+var toastInt=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastInt);
+  toastInt=setTimeout(function(){ t.classList.remove("show"); }, 1700);
+}
+$("restartBtn").addEventListener("click",function(){ loadLevel(levelIdx); toast("重新整理，慢慢来 🍵"); });
+$("hintBtn").addEventListener("click",function(){
+  if(!playing||finished) return;
+  var item=pileEl.querySelector(".item");
+  if(!item) return;
+  hints++; updateHud(); sndPick();
+  var slot=slotsEl.querySelector('.slot[data-idx="'+item.dataset.idx+'"]');
+  [item,slot].forEach(function(el){
+    el.classList.remove("hinting"); void el.offsetWidth; el.classList.add("hinting");
+    setTimeout(function(){ el.classList.remove("hinting"); },1750);
+  });
+  toast("「"+LEVELS[levelIdx].items[+item.dataset.idx].n+"」应该去「"+LEVELS[levelIdx].items[+item.dataset.idx].s+"」");
+});
+$("nextBtn").addEventListener("click",function(){
+  if(levelIdx<LEVELS.length-1 && levelIdx+1<=unlocked) loadLevel(levelIdx+1);
+});
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.textContent=soundOn?"🔊":"🔇";
+  if(soundOn) sndPlace(2);
+});
+
+loadLevel(0);
+</script>
+</body>
+</html>
